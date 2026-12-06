@@ -25,3 +25,5 @@ DONE task 4: 7a7be08 mobile overflow, theme colours and chart theming sweep
 DONE task 4: da75273 tab row left-aligned when it overflows, assembly plural fixed
 ALL DONE
 
+
+## Round 2 (plan/improvements-plan.md)
