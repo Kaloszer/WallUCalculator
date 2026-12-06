@@ -9,7 +9,7 @@ import { WallComponent } from "@/app/components/calculator/types";
 import { getComponentColor } from "@/app/components/calculator/utils/visualizationHelpers";
 import { WallSection } from "./components/WallSection";
 import { RoofSection } from "./components/RoofSection";
-import { houseBoundingSphere, wallLayers } from "./utils/houseCalculations";
+import { houseBoundingSphere, wallLayers, type WallLayer } from "./utils/houseCalculations";
 
 interface HouseVisualizationProps {
   wallAssembly: {
@@ -50,7 +50,7 @@ interface OrbitControlsLike {
  * Frame the house by its bounding sphere, which looks the same from every
  * orbit angle. The orbit direction is kept when the fit changes.
  */
-function FrameHouse({ radius, centreY }: { radius: number; centreY: number }) {
+function FrameHouse({ radius, centreY, background }: { radius: number; centreY: number; background: string }) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const controls = useThree((state) => state.controls);
@@ -80,14 +80,17 @@ function FrameHouse({ radius, centreY }: { radius: number; centreY: number }) {
   }, [distance, camera, target, orbitControls]);
 
   return (
-    <OrbitControls
-      makeDefault
-      enablePan={false}
-      minDistance={distance ? distance * 0.8 : 1}
-      maxDistance={distance ? distance * 2.5 : 60}
-      minPolarAngle={0.15}
-      maxPolarAngle={Math.PI / 2 - 0.05}
-    />
+    <>
+      {distance > 0 && <fog attach="fog" args={[background, distance * 1.5, distance * 4]} />}
+      <OrbitControls
+        makeDefault
+        enablePan={false}
+        minDistance={distance ? distance * 0.25 : 1}
+        maxDistance={distance ? distance * 2.5 : 60}
+        minPolarAngle={0.15}
+        maxPolarAngle={Math.PI / 2 - 0.05}
+      />
+    </>
   );
 }
 
@@ -100,13 +103,34 @@ function FrontDetails({ halfDepth, totalThickness }: { halfDepth: number; totalT
         <boxGeometry args={[1.1, 2.1, 0.05]} />
         <meshStandardMaterial color="#1f2933" roughness={0.6} metalness={0.1} />
       </mesh>
-      {[-1.9, 1.9].map((x) => (
+      {[-1.5, -2.55].map((x) => (
         <mesh key={x} position={[x, 1.55, z]} castShadow>
-          <boxGeometry args={[1, 1, 0.05]} />
+          <boxGeometry args={[0.8, 1, 0.05]} />
           <meshStandardMaterial color="#1f2933" roughness={0.6} metalness={0.1} />
         </mesh>
       ))}
     </group>
+  );
+}
+
+/** Layers inside to outside with a colour swatch, used by the overlay and the mobile block. */
+function LayerLegend({ layers }: { layers: WallLayer[] }) {
+  return (
+    <>
+      <p className="mb-1 font-medium">Wall layers, inside to outside</p>
+      <ul className="space-y-0.5">
+        {layers.map((layer) => (
+          <li key={layer.component.id} className="flex items-center gap-2">
+            <span
+              className="size-2.5 shrink-0 rounded-sm"
+              style={{ backgroundColor: getComponentColor(layer.component.material) }}
+            />
+            <span className="truncate">{layer.component.material}</span>
+            <span className="ml-auto tabular-nums text-muted-foreground">{layer.component.thickness} mm</span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -123,6 +147,8 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
   const roofDepth = DEPTH + 2 * total + 2 * OVERHANG;
   const maxX = halfSpan + OVERHANG * Math.cos(pitchRad) + ROOF_THICKNESS * Math.sin(pitchRad);
   const { centreY, radius } = houseBoundingSphere(maxX, roofDepth / 2, -0.12, ridgeTop);
+
+  const background = dark ? "#141b24" : "#dbe7f3";
 
   return (
     <div className="w-full">
@@ -142,7 +168,7 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
 
       <div className="relative h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card">
         <Canvas shadows camera={{ position: [12, 8, 12], fov: 50 }}>
-          <color attach="background" args={[dark ? "#141b24" : "#dbe7f3"]} />
+          <color attach="background" args={[background]} />
           <hemisphereLight args={["#ffffff", dark ? "#3a4756" : "#8d9aa5", 0.7]} />
           <ambientLight intensity={0.35} />
           <directionalLight
@@ -150,13 +176,14 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
             intensity={1.6}
             castShadow
             shadow-mapSize={[2048, 2048]}
-            shadow-camera-left={-12}
-            shadow-camera-right={12}
-            shadow-camera-top={12}
-            shadow-camera-bottom={-12}
-            shadow-camera-near={1}
-            shadow-camera-far={45}
+            shadow-camera-left={-14}
+            shadow-camera-right={14}
+            shadow-camera-top={14}
+            shadow-camera-bottom={-14}
+            shadow-camera-near={0.5}
+            shadow-camera-far={60}
             shadow-bias={-0.0004}
+            shadow-normalBias={0.02}
           />
           <directionalLight position={[-8, 6, -6]} intensity={0.5} />
 
@@ -185,30 +212,22 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
 
           {/* Ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow>
-            <planeGeometry args={[400, 400]} />
+            <circleGeometry args={[90, 64]} />
             <meshStandardMaterial color="#72855f" roughness={1} />
           </mesh>
 
           <FrontDetails halfDepth={DEPTH / 2} totalThickness={total} />
 
-          <FrameHouse radius={radius} centreY={centreY} />
+          <FrameHouse radius={radius} centreY={centreY} background={background} />
         </Canvas>
 
-        <div className="pointer-events-none absolute left-3 top-3 max-w-56 rounded-md border bg-background/85 px-3 py-2 text-xs text-foreground shadow-sm">
-          <p className="mb-1 font-medium">Wall layers, inside to outside</p>
-          <ul className="space-y-0.5">
-            {layers.map((layer) => (
-              <li key={layer.component.id} className="flex items-center gap-2">
-                <span
-                  className="size-2.5 shrink-0 rounded-sm"
-                  style={{ backgroundColor: getComponentColor(layer.component.material) }}
-                />
-                <span className="truncate">{layer.component.material}</span>
-                <span className="ml-auto tabular-nums text-muted-foreground">{layer.component.thickness} mm</span>
-              </li>
-            ))}
-          </ul>
+        <div className="pointer-events-none absolute left-3 top-3 hidden max-w-56 rounded-md border bg-background/85 px-3 py-2 text-xs text-foreground shadow-sm sm:block">
+          <LayerLegend layers={layers} />
         </div>
+      </div>
+
+      <div className="mt-3 rounded-md border bg-background/85 px-3 py-2 text-xs text-foreground shadow-sm sm:hidden">
+        <LayerLegend layers={layers} />
       </div>
     </div>
   );

@@ -17,7 +17,6 @@ interface WallSectionProps {
   /** Step per layer of the stepped cutaway at the front right corner, in metres */
   cutStep?: number;
 }
-
 /** Small overlaps keep touching boxes from sharing a face exactly. */
 const OVERLAP = 0.001;
 const CORNER_INSET = 0.002;
@@ -40,13 +39,15 @@ export function WallSection({
   depth,
   eavesHeight,
   roofAngle,
-  cutStep = 0.05,
+  cutStep = 0.35,
 }: WallSectionProps) {
   const { layers, total } = useMemo(() => wallLayers(components), [components]);
   const pitchRad = (roofAngle * Math.PI) / 180;
   const halfWidth = width / 2;
   const halfDepth = depth / 2;
   const halfSpan = halfWidth + total;
+  // Keep the deepest step inside the house even for assemblies with many layers.
+  const step = Math.min(cutStep, 1.8 / Math.max(layers.length, 1));
 
   return (
     <group>
@@ -58,7 +59,7 @@ export function WallSection({
         const A = halfWidth + outer;
         const b = halfDepth + inner;
         const B = halfDepth + outer;
-        const cut = outer + (index + 1) * cutStep;
+        const cut = (index + 1) * step;
         const cutX = Math.max(0.001, A - cut);
         const cutZ = Math.max(0.001, B - cut);
         const inset = Math.min(CORNER_INSET, thickness / 2);
