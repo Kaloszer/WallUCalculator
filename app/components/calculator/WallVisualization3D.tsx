@@ -241,47 +241,56 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
   const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => total / 2 - mapToDrawn(p.x, components));
   const radius = 0.5 * Math.sqrt(PANEL_WIDTH ** 2 + PANEL_HEIGHT ** 2 + total ** 2);
 
+  const thicknessMm = Math.round(components.reduce((sum, c) => sum + c.thickness, 0));
+  const uValue = profile && profile.totalR > 0 ? 1 / profile.totalR : null;
+  const label = `3D view of a ${visible.length} layer wall, ${thicknessMm} mm thick${
+    uValue ? `, U-value ${uValue.toFixed(3)} W/m²K` : ''
+  }`;
+
   return (
-    <div className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
-      <Canvas camera={{ position: [1.4, 0.9, 1.8], fov: 45 }} dpr={[1, 2]}>
-        <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
-        <ambientLight intensity={0.35} />
-        <directionalLight position={[3, 4, 2]} intensity={1.6} />
-        <directionalLight position={[-3, 2, -2]} intensity={0.8} />
-        <FrameWall radius={radius} />
-        {layers.map((layer) => (
-          <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
-        ))}
-        {planes.map((x, i) => (
-          <mesh key={`plane-${i}`} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <planeGeometry args={[PANEL_WIDTH + 0.06, PANEL_HEIGHT + 0.06]} />
-            <meshBasicMaterial
-              color="#ef4444"
-              opacity={0.5}
-              transparent
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              polygonOffset
-              polygonOffsetFactor={-1}
-              polygonOffsetUnits={-1}
-            />
-            <Edges color="#ef4444" />
-          </mesh>
-        ))}
-        <ContactShadows position={[0, -PANEL_HEIGHT / 2 - 0.02, 0]} opacity={0.4} scale={4} blur={2.2} far={1.2} resolution={512} />
-        <FaceLabelTracker
-          insideRef={insideRef}
-          outsideRef={outsideRef}
-          insideX={total / 2 + 0.02}
-          outsideX={-total / 2 - 0.02}
-        />
-      </Canvas>
-      <span ref={insideRef} className={labelClass} style={{ display: 'none' }}>
-        INSIDE
-      </span>
-      <span ref={outsideRef} className={labelClass} style={{ display: 'none' }}>
-        OUTSIDE
-      </span>
+    <div className="space-y-2">
+      <div role="img" aria-label={label} className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
+        <Canvas camera={{ position: [1.4, 0.9, 1.8], fov: 45 }} dpr={[1, 2]}>
+          <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
+          <ambientLight intensity={0.35} />
+          <directionalLight position={[3, 4, 2]} intensity={1.6} />
+          <directionalLight position={[-3, 2, -2]} intensity={0.8} />
+          <FrameWall radius={radius} />
+          {layers.map((layer) => (
+            <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
+          ))}
+          {planes.map((x, i) => (
+            <mesh key={`plane-${i}`} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <planeGeometry args={[PANEL_WIDTH + 0.06, PANEL_HEIGHT + 0.06]} />
+              <meshBasicMaterial
+                color="#ef4444"
+                opacity={0.5}
+                transparent
+                side={THREE.DoubleSide}
+                depthWrite={false}
+                polygonOffset
+                polygonOffsetFactor={-1}
+                polygonOffsetUnits={-1}
+              />
+              <Edges color="#ef4444" />
+            </mesh>
+          ))}
+          <ContactShadows position={[0, -PANEL_HEIGHT / 2 - 0.02, 0]} opacity={0.4} scale={4} blur={2.2} far={1.2} resolution={512} />
+          <FaceLabelTracker
+            insideRef={insideRef}
+            outsideRef={outsideRef}
+            insideX={total / 2 + 0.02}
+            outsideX={-total / 2 - 0.02}
+          />
+        </Canvas>
+        <span ref={insideRef} className={labelClass} style={{ display: 'none' }}>
+          INSIDE
+        </span>
+        <span ref={outsideRef} className={labelClass} style={{ display: 'none' }}>
+          OUTSIDE
+        </span>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">Drag to orbit, scroll or pinch to zoom</p>
     </div>
   )
 }

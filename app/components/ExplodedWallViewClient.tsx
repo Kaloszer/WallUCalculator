@@ -281,7 +281,11 @@ export default function ExplodedWallViewClient() {
 
   return (
     <div className="mt-6 w-full max-w-5xl">
-      <div className="h-[46vh] min-h-72 w-full sm:h-[52vh]">
+      <div
+        role="img"
+        aria-label={`Exploded 3D view of a ${specs.length} layer wall${studWallConfig ? ' with studs' : ''}`}
+        className="h-[46vh] min-h-72 w-full sm:h-[52vh]"
+      >
         <Canvas camera={{ position: [3, 2, 3], fov: 45 }}>
           <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
           <ambientLight intensity={0.4} />
