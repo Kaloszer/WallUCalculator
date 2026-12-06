@@ -5,4 +5,5 @@ DONE task 1: 5bbf90b fixes from review
 DONE task 1: 2421ce3 sphere framing
 DONE task 2: cf49747 house view rebuilt: closed corners, fitted roof, opaque layers, stepped cutaway with legend, sphere camera, themed scene and slider
 DONE task 2: 423b880 fixes from review
+DONE task 3: cba07b0 landing exploded wall rebuilt: opaque layers, studs by spacing, shared geometry helpers, sphere framing
 
