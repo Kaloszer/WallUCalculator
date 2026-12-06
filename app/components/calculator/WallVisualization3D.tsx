@@ -7,6 +7,7 @@ import type { WallComponent, StudWallConfig } from "@/lib/types/domain"
 import type { HygrothermalProfile } from "@/lib/calculations/hygrothermal";
 import * as THREE from "three";
 import { getComponentColor } from "./utils/visualizationHelpers";
+import { drawnThickness, insulationSegments, layoutWall, studPositions } from "./utils/wallGeometry";
 
 interface WallVisualization3DProps {
   components: WallComponent[];
@@ -17,8 +18,6 @@ interface WallVisualization3DProps {
 /** Panel size in metres. Wall thickness runs along x, width along z, height along y. */
 const PANEL_WIDTH = 1.2;
 const PANEL_HEIGHT = 1.0;
-/** Membranes are 1 mm or less, draw them at 6 mm so they stay visible. */
-const MIN_DRAWN_THICKNESS = 0.006;
 /** Fixed flange depth of an I-joist, in metres. */
 const IJOIST_FLANGE = 0.045;
 /** Height of the face labels above the top edge, in metres. */
@@ -33,12 +32,6 @@ interface DrawnLayer {
   thickness: number;
   /** Centre of the layer on the x axis */
   x: number;
-}
-
-/** Thickness a component gets in the drawing: 0 when it is not shown, at least 6 mm otherwise. */
-function drawnThickness(component: WallComponent): number {
-  if (!(component.thickness > 0) || !component.material) return 0;
-  return Math.max(component.thickness / 1000, MIN_DRAWN_THICKNESS);
 }
 
 /** Map a real depth from the inside surface (mm) onto the drawn wall (m). */
@@ -58,46 +51,6 @@ function mapToDrawn(xMm: number, components: WallComponent[]): number {
     drawn += d;
   }
   return drawn;
-}
-
-function layout(components: WallComponent[]): { layers: DrawnLayer[]; total: number } {
-  const total = components.reduce((sum, c) => sum + drawnThickness(c), 0);
-  let start = 0;
-  const layers = components.map((component) => {
-    const thickness = drawnThickness(component);
-    const layer = { component, thickness, x: total / 2 - start - thickness / 2 };
-    start += thickness;
-    return layer;
-  });
-  return { layers, total };
-}
-
-/** Stud centres across the panel, from the spacing, keeping every stud fully inside. */
-function studPositions(config: StudWallConfig): number[] {
-  const spacing = config.studSpacing / 1000;
-  const studWidth = Math.min(config.studWidth / 1000, PANEL_WIDTH);
-  const maxOffset = PANEL_WIDTH / 2 - studWidth / 2;
-  if (!(spacing > 0) || maxOffset <= 0) return [0];
-  const count = Math.floor(maxOffset / spacing + 1e-9);
-  const positions: number[] = [];
-  for (let i = -count; i <= count; i++) positions.push(i * spacing);
-  return positions;
-}
-
-/** Gaps between the studs, as z centre and width, so studs and insulation never overlap. */
-function insulationSegments(positions: number[], studWidth: number): { z: number; width: number }[] {
-  const segments: { z: number; width: number }[] = [];
-  let cursor = -PANEL_WIDTH / 2;
-  for (const position of [...positions].sort((a, b) => a - b)) {
-    const left = position - studWidth / 2;
-    const right = position + studWidth / 2;
-    if (left - cursor > 1e-6) segments.push({ z: (cursor + left) / 2, width: left - cursor });
-    cursor = Math.max(cursor, right);
-  }
-  if (PANEL_WIDTH / 2 - cursor > 1e-6) {
-    segments.push({ z: (cursor + PANEL_WIDTH / 2) / 2, width: PANEL_WIDTH / 2 - cursor });
-  }
-  return segments;
 }
 
 function Stud({ config, x, z, thickness }: { config: StudWallConfig; x: number; z: number; thickness: number }) {
@@ -137,14 +90,14 @@ function Stud({ config, x, z, thickness }: { config: StudWallConfig; x: number; 
 /** A stud layer: insulation boxes between the studs, studs flush with both faces. */
 function StuddedLayer({ component, config, x, thickness }: { component: WallComponent; config: StudWallConfig; x: number; thickness: number }) {
   const color = getComponentColor(component.material);
-  const positions = studPositions(config);
+  const positions = studPositions(config, PANEL_WIDTH);
   const studWidth = Math.min(config.studWidth / 1000, PANEL_WIDTH);
-  const segments = insulationSegments(positions, studWidth);
+  const segments = insulationSegments(positions, studWidth, PANEL_WIDTH);
 
   return (
     <group>
       {segments.map((segment, i) => (
-        <mesh key={`cavity-${i}`} position={[x, 0, segment.z]}>
+        <mesh key={`cavity-${i}`} position={[x, 0, segment.centre]}>
           <boxGeometry args={[thickness, PANEL_HEIGHT, segment.width]} />
           <meshStandardMaterial color={color} roughness={0.9} metalness={0.02} />
         </mesh>
@@ -279,7 +232,12 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
     );
   }
 
-  const { layers, total } = layout(visible);
+  const { layers: laid, total } = layoutWall(visible);
+  const layers: DrawnLayer[] = laid.map((layer) => ({
+    component: layer.component,
+    thickness: layer.thickness,
+    x: total / 2 - layer.centre,
+  }));
   const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => total / 2 - mapToDrawn(p.x, components));
   const radius = 0.5 * Math.sqrt(PANEL_WIDTH ** 2 + PANEL_HEIGHT ** 2 + total ** 2);
 
