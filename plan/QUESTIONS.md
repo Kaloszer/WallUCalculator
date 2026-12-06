@@ -30,3 +30,5 @@ ALL DONE
 
 DONE task 1: cac9a27 house page metadata and a canvas-sized loading skeleton
 DONE task 2: 388db51 delete confirms replaced with alert dialogs
+DONE task 3: 47175b6 PCF shadow map instead of the removed PCFSoft
+NOTE task 3: the "THREE.Clock: This module has been deprecated" warning comes from @react-three/fiber internals (it constructs a THREE.Clock), so it cannot be removed without a dependency change; left as is.
