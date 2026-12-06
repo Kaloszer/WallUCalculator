@@ -4,6 +4,13 @@ import { useId, useState } from 'react';
 import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterials';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface MaterialFormProps {
   material?: Partial<ExtendedMaterial> | null;
@@ -111,18 +118,23 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="bg-card text-card-foreground rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-border">
-          <h2 id={`${uid}-title`} className="text-2xl font-bold">
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-3xl">
+        <DialogHeader className="border-b border-border p-6">
+          <DialogTitle className="text-2xl">
             {material ? 'Edit Material' : 'Add New Material'}
-          </h2>
-          <p className="text-muted-foreground mt-1">
+          </DialogTitle>
+          <DialogDescription>
             {material ? 'Update material properties' : 'Create a new material for the database'}
-          </p>
-        </div>
+          </DialogDescription>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
               <Label htmlFor={`${uid}-name`} className="mb-1">
@@ -381,7 +393,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
