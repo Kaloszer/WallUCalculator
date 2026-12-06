@@ -29,3 +29,4 @@ ALL DONE
 ## Round 2 (plan/improvements-plan.md)
 
 DONE task 1: cac9a27 house page metadata and a canvas-sized loading skeleton
+DONE task 2: 388db51 delete confirms replaced with alert dialogs
