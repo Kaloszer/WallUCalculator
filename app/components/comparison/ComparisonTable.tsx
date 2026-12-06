@@ -45,11 +45,11 @@ export function ComparisonTable({
         <TableHeader>
           <TableRow>
             <TableHead className="w-[200px]">Assembly</TableHead>
-            <TableHead className="w-[120px]">R-Value</TableHead>
-            <TableHead className="w-[120px]">U-Value</TableHead>
+            <TableHead className="w-[120px]">R-value</TableHead>
+            <TableHead className="w-[120px]">U-value</TableHead>
             <TableHead className="w-[120px]">Cost</TableHead>
             <TableHead className="w-[120px]">Thickness</TableHead>
-            <TableHead className="w-[120px]">Cost Effectiveness</TableHead>
+            <TableHead className="w-[120px]">Cost effectiveness</TableHead>
             <TableHead className="w-[100px]">Components</TableHead>
           </TableRow>
         </TableHeader>

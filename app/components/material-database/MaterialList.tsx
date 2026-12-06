@@ -96,12 +96,12 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
             {selectedIds.size} material{selectedIds.size > 1 ? 's' : ''} selected
           </span>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleExportSelected}>Export Selected</Button>
+            <Button onClick={handleExportSelected}>Export selected</Button>
             <Button variant="destructive" onClick={handleDeleteSelected}>
-              Delete Selected
+              Delete selected
             </Button>
             <Button variant="ghost" onClick={() => setSelectedIds(new Set())}>
-              Clear Selection
+              Clear selection
             </Button>
           </div>
         </div>

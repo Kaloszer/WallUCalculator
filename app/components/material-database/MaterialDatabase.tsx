@@ -207,7 +207,7 @@ export default function MaterialDatabase() {
           </Button>
           <Button onClick={handleAdd}>
             <Plus className="h-4 w-4" />
-            Add Material
+            Add material
           </Button>
         </div>
       </div>

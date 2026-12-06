@@ -73,7 +73,7 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
             onClick={() => setFilterFavorite(!filterFavorite)}
             className="w-full sm:w-auto"
           >
-            Favorites Only
+            Favorites only
           </Button>
         </div>
       )}

@@ -127,7 +127,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
       <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="border-b border-border p-6">
           <DialogTitle className="text-2xl">
-            {material ? 'Edit Material' : 'Add New Material'}
+            {material ? 'Edit material' : 'Add new material'}
           </DialogTitle>
           <DialogDescription>
             {material ? 'Update material properties' : 'Create a new material for the database'}
@@ -138,7 +138,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
               <Label htmlFor={`${uid}-name`} className="mb-1">
-                Material Name *
+                Material name *
               </Label>
               <input
                 type="text"
@@ -155,7 +155,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
             <div>
               <Label htmlFor={`${uid}-type`} className="mb-1">
-                Material Type *
+                Material type *
               </Label>
               <select
                 id={`${uid}-type`}
@@ -216,7 +216,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
             <div>
               <Label htmlFor={`${uid}-conductivity`} className="mb-1">
-                Thermal Conductivity (λ) *
+                Thermal conductivity (λ) *
               </Label>
               <div className="flex gap-2">
                 <input
@@ -241,7 +241,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
             <div>
               <Label htmlFor={`${uid}-vapor`} className="mb-1">
-                Vapor Resistance (μ) *
+                Vapor resistance (μ) *
               </Label>
               <div className="flex gap-2">
                 <input
@@ -266,7 +266,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
             <div>
               <Label htmlFor={`${uid}-cost`} className="mb-1">
-                Cost per mm Thickness
+                Cost per mm thickness
               </Label>
               <div className="flex gap-2">
                 <input
@@ -287,7 +287,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
             <div>
               <Label htmlFor={`${uid}-costmin`} className="mb-1">
-                Cost per Square Meter
+                Cost per square meter
               </Label>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -389,7 +389,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : material ? 'Update Material' : 'Add Material'}
+              {isSubmitting ? 'Saving...' : material ? 'Update material' : 'Add material'}
             </Button>
           </div>
         </form>

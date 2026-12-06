@@ -208,7 +208,7 @@ export function LocationSelector({
           {/* Current location display */}
           {!loading && !error && results.length === 0 && currentLocation?.displayName && (
             <div className="bg-muted border rounded-md p-3">
-              <div className="text-sm font-medium text-foreground">Selected Location</div>
+              <div className="text-sm font-medium text-foreground">Selected location</div>
               <div className="text-sm text-muted-foreground mt-1">{currentLocation.displayName}</div>
               <div className="text-xs text-muted-foreground mt-1">
                 {currentLocation.lat.toFixed(4)}°, {currentLocation.lon.toFixed(4)}°

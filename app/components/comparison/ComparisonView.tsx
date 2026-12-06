@@ -95,7 +95,7 @@ export default function ComparisonView() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle>Wall Assembly Comparison</CardTitle>
+              <CardTitle>Wall assembly comparison</CardTitle>
               <CardDescription>
                 Select 2-4 assemblies to compare side-by-side
               </CardDescription>
@@ -159,7 +159,7 @@ export default function ComparisonView() {
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Performance Metrics</CardTitle>
+                <CardTitle>Performance metrics</CardTitle>
                 <CardDescription>
                   Detailed comparison of thermal performance and cost
                 </CardDescription>
@@ -178,7 +178,7 @@ export default function ComparisonView() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Visual Comparison</CardTitle>
+                <CardTitle>Visual comparison</CardTitle>
                 <CardDescription>
                   Performance radar chart and cost breakdown
                 </CardDescription>
@@ -196,7 +196,7 @@ export default function ComparisonView() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Comparison Summary</CardTitle>
+              <CardTitle>Comparison summary</CardTitle>
               <CardDescription>
                 Quick insights from the analysis
               </CardDescription>
