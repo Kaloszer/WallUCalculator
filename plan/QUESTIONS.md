@@ -34,3 +34,13 @@ DONE task 3: 47175b6 PCF shadow map instead of the removed PCFSoft
 NOTE task 3: the "THREE.Clock: This module has been deprecated" warning comes from @react-three/fiber internals (it constructs a THREE.Clock), so it cannot be removed without a dependency change; left as is.
 DONE task 4: 2d4a248 Compare empty state gets a save action and hides the search controls
 ALL DONE
+
+## Round 3 (plan/polish-plan.md)
+
+DONE task 1: 5f34772 export libraries loaded on demand, xlsx and jspdf are separate chunks
+NOTE task 1: no browser is attached to this session, so the exports could not be clicked in the browser. Verified instead with a production build (xlsx and jspdf are separate on-demand chunks not referenced by the calculator page) and a headless run of both libraries that produced a valid 4 KB PDF and 15 KB workbook.
+DONE task 2: 3c0865d material form uses the shared dialog
+DONE task 3: e54e8c7 sentence case for labels in the comparison, materials, climate, compliance and reporting tabs
+DONE task 4: c4b3e39 accessible names for the 3D canvases and an orbit hint under the wall and house views
+DONE task 4 follow-up: 4033291 format labels, mobile grid and typed filename for exports
+ALL DONE

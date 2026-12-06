@@ -38,7 +38,7 @@ export function ExportDialog({
   const [filename, setFilename] = useState('wall-assembly-export');
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     setIsExporting(true);
     try {
       const data: ExportData = createExportData(
@@ -48,7 +48,7 @@ export function ExportDialog({
         environmental
       );
 
-      exportData(data, {
+      await exportData(data, {
         format,
         filename
       });
@@ -70,16 +70,19 @@ export function ExportDialog({
     },
     {
       value: 'csv' as ExportFormat,
+      label: 'CSV',
       icon: FileText,
       description: 'Components table only, compatible with spreadsheet applications'
     },
     {
       value: 'excel' as ExportFormat,
+      label: 'Excel',
       icon: FileSpreadsheet,
       description: 'Multi-sheet workbook with components, calculations, and settings'
     },
     {
       value: 'pdf' as ExportFormat,
+      label: 'PDF',
       icon: Download,
       description: 'Professional PDF report with analysis and recommendations'
     }
@@ -89,7 +92,7 @@ export function ExportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Export Wall Assembly</DialogTitle>
+          <DialogTitle>Export wall assembly</DialogTitle>
           <DialogDescription>
             Choose a format and options for exporting your wall assembly data
           </DialogDescription>
@@ -98,9 +101,9 @@ export function ExportDialog({
         <div className="space-y-6 py-4">
           {/* Format Selection */}
           <div className="space-y-4">
-            <Label>Export Format</Label>
+            <Label>Export format</Label>
             <RadioGroup value={format} onValueChange={(value: string) => setFormat(value as ExportFormat)}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {formats.map((fmt) => {
                   const Icon = fmt.icon;
                   return (
@@ -143,12 +146,12 @@ export function ExportDialog({
 
           {/* Export Info */}
           <div className="bg-muted p-4 rounded-lg">
-            <h4 className="font-semibold mb-2">Export Summary</h4>
+            <h4 className="font-semibold mb-2">Export summary</h4>
             <div className="space-y-1 text-sm">
               <p><strong>Components:</strong> {components.length}</p>
-              <p><strong>Total Thickness:</strong> {components.reduce((sum, c) => sum + c.thickness, 0).toFixed(0)} mm</p>
-              <p><strong>R-Value:</strong> {performance.totalRValue.toFixed(3)} m²K/W</p>
-              <p><strong>U-Value:</strong> {performance.uValue.toFixed(3)} W/m²K</p>
+              <p><strong>Total thickness:</strong> {components.reduce((sum, c) => sum + c.thickness, 0).toFixed(0)} mm</p>
+              <p><strong>R-value:</strong> {performance.totalRValue.toFixed(3)} m²K/W</p>
+              <p><strong>U-value:</strong> {performance.uValue.toFixed(3)} W/m²K</p>
               <p><strong>Format:</strong> {format.toUpperCase()}</p>
             </div>
           </div>

@@ -177,7 +177,7 @@ export function ComplianceDashboard({
         <CardHeader>
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            <CardTitle>Compliance Dashboard</CardTitle>
+            <CardTitle>Compliance dashboard</CardTitle>
           </div>
           <CardDescription>
             Check your wall assembly against building code standards
@@ -204,20 +204,20 @@ export function ComplianceDashboard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Shield className="h-5 w-5" />
-              <CardTitle>Compliance Overview</CardTitle>
+              <CardTitle>Compliance overview</CardTitle>
             </div>
             <Badge variant={overallScore <= 100 ? 'default' : overallScore <= 120 ? 'secondary' : 'destructive'}>
-              {passedCount}/{totalCount} Passed
+              {passedCount}/{totalCount} passed
             </Badge>
           </div>
           <CardDescription>
-            Overall compliance score across all checked standards (Climate Zone {climateZone})
+            Overall compliance score across all checked standards (climate zone {climateZone})
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Avg. % of Requirement</span>
+              <span className="text-sm font-medium">Avg. % of requirement</span>
               <span className="text-2xl font-bold">{overallScore.toFixed(1)}%</span>
             </div>
             <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
@@ -269,19 +269,19 @@ export function ComplianceDashboard({
                 variant={selectedResult.compliant ? 'default' : 'destructive'}
                 className="text-sm"
               >
-                {selectedResult.compliant ? 'COMPLIANT' : 'NON-COMPLIANT'}
+                {selectedResult.compliant ? 'Compliant' : 'Non-compliant'}
               </Badge>
             </div>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground mb-1">Max Allowed U-Value</p>
+                <p className="text-sm text-muted-foreground mb-1">Max allowed U-value</p>
                 <p className="text-xl font-semibold">{selectedResult.maxUValue.toFixed(3)}</p>
                 <p className="text-xs text-muted-foreground">W/m²K</p>
               </div>
               <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground mb-1">Actual U-Value</p>
+                <p className="text-sm text-muted-foreground mb-1">Actual U-value</p>
                 <p className={`text-xl font-semibold ${
                   selectedResult.actualUValue <= selectedResult.maxUValue
                     ? 'text-green-600 dark:text-green-400'
@@ -292,7 +292,7 @@ export function ComplianceDashboard({
                 <p className="text-xs text-muted-foreground">W/m²K</p>
               </div>
               <div className="p-4 rounded-lg bg-muted">
-                <p className="text-sm text-muted-foreground mb-1">% of Requirement</p>
+                <p className="text-sm text-muted-foreground mb-1">% of requirement</p>
                 <p className={`text-xl font-semibold ${
                   selectedResult.percentageOfRequirement <= 100
                     ? 'text-green-600 dark:text-green-400'
@@ -312,7 +312,7 @@ export function ComplianceDashboard({
               <div className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
                 <div className="flex items-center gap-2 mb-2">
                   <AlertTriangle className="h-4 w-4 text-red-600" />
-                  <p className="font-medium text-destructive">Violations Detected</p>
+                  <p className="font-medium text-destructive">Violations detected</p>
                 </div>
                 <ul className="text-sm text-destructive space-y-1 list-disc list-inside">
                   {selectedResult.violations.map((v, i) => (
@@ -334,7 +334,7 @@ export function ComplianceDashboard({
 
             {/* Individual Checks */}
             <div className="mt-4">
-              <p className="text-sm font-medium mb-2">Individual Checks</p>
+              <p className="text-sm font-medium mb-2">Individual checks</p>
               <div className="space-y-2">
                 {selectedResult.checks.map((check) => (
                   <div key={check.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-muted/50 p-2">

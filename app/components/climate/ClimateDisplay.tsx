@@ -85,7 +85,7 @@ export function ClimateDisplay({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Climate Information</CardTitle>
+          <CardTitle>Climate information</CardTitle>
           <CardDescription>Loading climate data...</CardDescription>
         </CardHeader>
         <CardContent>
@@ -101,7 +101,7 @@ export function ClimateDisplay({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Climate Information</CardTitle>
+          <CardTitle>Climate information</CardTitle>
           <CardDescription>Unable to load climate data</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -124,7 +124,7 @@ export function ClimateDisplay({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Climate Information</CardTitle>
+          <CardTitle>Climate information</CardTitle>
           <CardDescription>No location selected</CardDescription>
         </CardHeader>
         <CardContent>
@@ -162,7 +162,7 @@ export function ClimateDisplay({
             </div>
             <div>
               <div className="font-medium">{zone.description}</div>
-              <div className="text-sm text-muted-foreground">{severity} Climate</div>
+              <div className="text-sm text-muted-foreground">{severity} climate</div>
             </div>
           </div>
 
@@ -170,7 +170,7 @@ export function ClimateDisplay({
           <div>
             <h3 className="font-semibold mb-3 flex items-center gap-2">
               <Zap className="h-4 w-4" />
-              Degree Days
+              Degree days
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-4">
@@ -181,7 +181,7 @@ export function ClimateDisplay({
                 <div className="text-2xl font-bold text-sky-700 dark:text-sky-300">
                   {climateData.hdd18.toLocaleString()}
                 </div>
-                <div className="text-xs text-sky-600 dark:text-sky-400 mt-1">HDD Base 18°C</div>
+                <div className="text-xs text-sky-600 dark:text-sky-400 mt-1">HDD base 18°C</div>
               </div>
 
               <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-4">
@@ -192,7 +192,7 @@ export function ClimateDisplay({
                 <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">
                   {climateData.cdd18.toLocaleString()}
                 </div>
-                <div className="text-xs text-orange-600 dark:text-orange-400 mt-1">CDD Base 18°C</div>
+                <div className="text-xs text-orange-600 dark:text-orange-400 mt-1">CDD base 18°C</div>
               </div>
             </div>
           </div>
@@ -201,26 +201,26 @@ export function ClimateDisplay({
           <div>
             <h3 className="font-semibold mb-3 flex items-center gap-2">
               <Thermometer className="h-4 w-4" />
-              Design Temperatures
+              Design temperatures
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="border rounded-lg p-4">
-                <div className="text-sm text-muted-foreground mb-1">Winter (99% Heating)</div>
+                <div className="text-sm text-muted-foreground mb-1">Winter (99% heating)</div>
                 <div className="text-2xl font-bold">
                   {zone.winterDesignTemp}°C
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  {climateData.hdd18 > climateData.cdd18 ? 'Heating Dominant' : 'Cooling Dominant'}
+                  {climateData.hdd18 > climateData.cdd18 ? 'Heating dominant' : 'Cooling dominant'}
                 </div>
               </div>
 
               <div className="border rounded-lg p-4">
-                <div className="text-sm text-muted-foreground mb-1">Summer (1% Cooling)</div>
+                <div className="text-sm text-muted-foreground mb-1">Summer (1% cooling)</div>
                 <div className="text-2xl font-bold">
                   {zone.summerDesignTemp}°C
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  Temperature Range: {(zone.summerDesignTemp - zone.winterDesignTemp).toFixed(0)}°C
+                  Temperature range: {(zone.summerDesignTemp - zone.winterDesignTemp).toFixed(0)}°C
                 </div>
               </div>
             </div>
@@ -230,18 +230,18 @@ export function ClimateDisplay({
           <div>
             <h3 className="font-semibold mb-3 flex items-center gap-2">
               <Droplets className="h-4 w-4" />
-              Average Conditions
+              Average conditions
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="border rounded-lg p-4">
-                <div className="text-sm text-muted-foreground mb-1">Average Temperature</div>
+                <div className="text-sm text-muted-foreground mb-1">Average temperature</div>
                 <div className="text-2xl font-bold">
                   {climateData.avgTemp}°C
                 </div>
               </div>
 
               <div className="border rounded-lg p-4">
-                <div className="text-sm text-muted-foreground mb-1">Average Humidity</div>
+                <div className="text-sm text-muted-foreground mb-1">Average humidity</div>
                 <div className="text-2xl font-bold">
                   {climateData.avgHumidity}%
                 </div>
@@ -260,8 +260,8 @@ export function ClimateDisplay({
 
           {/* Data Source */}
           <div className="text-xs text-muted-foreground text-center">
-            Source: {climateData.source === 'api' ? 'Open-Meteo API' : 'Offline Database'}
-            {climateData.cachedAt && ` (Cached: ${new Date(climateData.cachedAt).toLocaleDateString()})`}
+            Source: {climateData.source === 'api' ? 'Open-Meteo API' : 'Offline database'}
+            {climateData.cachedAt && ` (cached: ${new Date(climateData.cachedAt).toLocaleDateString()})`}
           </div>
         </div>
       </CardContent>

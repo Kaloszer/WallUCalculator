@@ -36,10 +36,10 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
 
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      downloadPDFReport(reportData, config, config.projectName || 'wall-assembly-report');
+      await downloadPDFReport(reportData, config, config.projectName || 'wall-assembly-report');
       onOpenChange(false);
     } catch (error) {
       console.error('Failed to generate report:', error);
@@ -52,7 +52,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Generate PDF Report</DialogTitle>
+          <DialogTitle>Generate PDF report</DialogTitle>
           <DialogDescription>
             Configure report options and generate a professional PDF document
           </DialogDescription>
@@ -61,13 +61,13 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
         <div className="space-y-6 py-4">
           {/* Basic Information */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Basic Information</h3>
+            <h3 className="text-lg font-semibold">Basic information</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="projectName">Project Name</Label>
+                <Label htmlFor="projectName">Project name</Label>
                 <Input
                   id="projectName"
-                  placeholder="My Wall Assembly"
+                  placeholder="My wall assembly"
                   value={config.projectName}
                   onChange={(e) => setConfig({ ...config, projectName: e.target.value })}
                 />
@@ -76,7 +76,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
                 <Label htmlFor="author">Author</Label>
                 <Input
                   id="author"
-                  placeholder="Your Name"
+                  placeholder="Your name"
                   value={config.author}
                   onChange={(e) => setConfig({ ...config, author: e.target.value })}
                 />
@@ -89,7 +89,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
             <h3 className="text-lg font-semibold">Branding</h3>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name</Label>
+                <Label htmlFor="companyName">Company name</Label>
                 <Input
                   id="companyName"
                   placeholder="Construction Co."
@@ -114,7 +114,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
 
           {/* Date Format */}
           <div className="space-y-2">
-            <Label htmlFor="dateFormat">Date Format</Label>
+            <Label htmlFor="dateFormat">Date format</Label>
             <select
               id="dateFormat"
               className="w-full px-3 py-2 border rounded-md"
@@ -129,7 +129,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
 
           {/* Report Sections */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Report Sections</h3>
+            <h3 className="text-lg font-semibold">Report sections</h3>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -165,7 +165,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
 
               <div className="flex items-center justify-between">
                 <div>
-                  <Label htmlFor="includeCompliance">Compliance Summary</Label>
+                  <Label htmlFor="includeCompliance">Compliance summary</Label>
                   <p className="text-sm text-muted-foreground">
                     Include building code compliance checks
                   </p>
@@ -183,13 +183,13 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
 
           {/* Preview */}
           <div className="bg-muted p-4 rounded-lg">
-            <h4 className="font-semibold mb-2">Report Preview</h4>
+            <h4 className="font-semibold mb-2">Report preview</h4>
             <div className="space-y-2 text-sm">
-              <p><strong>Project:</strong> {config.projectName || 'Untitled Project'}</p>
+              <p><strong>Project:</strong> {config.projectName || 'Untitled project'}</p>
               <p><strong>Author:</strong> {config.author || 'Not specified'}</p>
               <p><strong>Company:</strong> {config.companyName || 'Not specified'}</p>
-              <p><strong>U-Value:</strong> {reportData.performance.uValue.toFixed(3)} W/m²K</p>
-              <p><strong>R-Value:</strong> {reportData.performance.totalRValue.toFixed(3)} m²K/W</p>
+              <p><strong>U-value:</strong> {reportData.performance.uValue.toFixed(3)} W/m²K</p>
+              <p><strong>R-value:</strong> {reportData.performance.totalRValue.toFixed(3)} m²K/W</p>
             </div>
           </div>
         </div>
@@ -199,7 +199,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
             Cancel
           </Button>
           <Button onClick={handleGenerate} disabled={isGenerating}>
-            {isGenerating ? 'Generating...' : 'Generate Report'}
+            {isGenerating ? 'Generating...' : 'Generate report'}
           </Button>
         </DialogFooter>
       </DialogContent>

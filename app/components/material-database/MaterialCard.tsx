@@ -77,7 +77,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
               </span>
             </div>
             <div>
-              <span className="text-muted-foreground block">Vapor Resistance:</span>
+              <span className="text-muted-foreground block">Vapor resistance:</span>
               <span className="font-medium">
                 {material.vaporResistance >= 1000
                   ? `${(material.vaporResistance / 1000).toFixed(1)}k`

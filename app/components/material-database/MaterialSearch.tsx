@@ -48,7 +48,7 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
     <div className="bg-card p-6 rounded-lg shadow-xs border">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="md:col-span-2 space-y-1">
-          <Label htmlFor={`${id}-query`}>Search Materials</Label>
+          <Label htmlFor={`${id}-query`}>Search materials</Label>
           <div className="relative">
             <Search
               className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
@@ -66,14 +66,14 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`${id}-type`}>Material Type</Label>
+          <Label htmlFor={`${id}-type`}>Material type</Label>
           <select
             id={`${id}-type`}
             value={type}
             onChange={(e) => onChange({ ...criteria, type: e.target.value })}
             className={selectClass}
           >
-            <option value="">All Types</option>
+            <option value="">All types</option>
             {materialTypes.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.icon} {t.label}
@@ -83,7 +83,7 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`${id}-sort`}>Sort By</Label>
+          <Label htmlFor={`${id}-sort`}>Sort by</Label>
           <div className="flex gap-2">
             <select
               id={`${id}-sort`}
@@ -99,10 +99,10 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
             >
               <option value="name-asc">Name (A-Z)</option>
               <option value="name-desc">Name (Z-A)</option>
-              <option value="conductivity-asc">Conductivity (Low-High)</option>
-              <option value="conductivity-desc">Conductivity (High-Low)</option>
-              <option value="cost-asc">Cost (Low-High)</option>
-              <option value="cost-desc">Cost (High-Low)</option>
+              <option value="conductivity-asc">Conductivity (low to high)</option>
+              <option value="conductivity-desc">Conductivity (high to low)</option>
+              <option value="cost-asc">Cost (low to high)</option>
+              <option value="cost-desc">Cost (high to low)</option>
             </select>
             <Button
               type="button"
@@ -119,7 +119,7 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span className="font-medium">Quick Sort:</span>
+        <span className="font-medium">Quick sort:</span>
         {(['name', 'conductivity', 'cost'] as const).map((key) => (
           <Button
             key={key}

@@ -167,7 +167,11 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
         />
       </div>
 
-      <div className="relative h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card">
+      <div
+        role="img"
+        aria-label={`House with a ${roofAngle}° roof and a stepped cutaway showing ${layers.length} wall layers`}
+        className="relative h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card"
+      >
         <Canvas shadows={{ type: THREE.PCFShadowMap }} camera={{ position: [12, 8, 12], fov: 50 }}>
           <color attach="background" args={[background]} />
           <hemisphereLight args={["#ffffff", dark ? "#3a4756" : "#8d9aa5", 0.7]} />
@@ -227,6 +231,8 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
           <LayerLegend layers={layers} />
         </div>
       </div>
+
+      <p className="mt-2 text-xs text-muted-foreground">Drag to orbit, scroll or pinch to zoom</p>
 
       <div className="mt-3 rounded-md border bg-background/85 px-3 py-2 text-xs text-foreground shadow-sm sm:hidden">
         <LayerLegend layers={layers} />

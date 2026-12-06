@@ -5,10 +5,11 @@
  * for wall assembly analysis and compliance documentation
  */
 
-import jsPDF from 'jspdf';
-import { autoTable } from 'jspdf-autotable';
+import type JsPDF from 'jspdf';
 import { WallComponent, StudWallConfig, ThermalPerformance } from '../types/domain';
 import { calculateLayerResistances, RSE, RSI } from '../calculations/rValue';
+
+type AutoTable = typeof import('jspdf-autotable').autoTable;
 
 /**
  * Report configuration options
@@ -57,16 +58,19 @@ export interface ReportData {
 }
 
 /**
- * Generate a complete PDF report
+ * Generate a complete PDF report. jsPDF and the auto-table plugin are loaded
+ * on demand so they never ship in the main bundle.
  *
  * @param data - Complete report data
  * @param config - Report configuration options
  * @returns jsPDF document instance
  */
-export function generatePDFReport(
+export async function generatePDFReport(
   data: ReportData,
   config: ReportConfig = {}
-): jsPDF {
+): Promise<JsPDF> {
+  const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+
   const doc = new jsPDF('p', 'mm', 'a4');
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -82,7 +86,7 @@ export function generatePDFReport(
   doc.addPage();
 
   // Add wall assembly details
-  addWallAssemblySection(doc, data, config, pageWidth, margin);
+  addWallAssemblySection(doc, data, config, pageWidth, margin, autoTable);
   doc.addPage();
 
   // Add calculations results
@@ -90,7 +94,7 @@ export function generatePDFReport(
   doc.addPage();
 
   // Add thermal performance analysis
-  addThermalPerformanceSection(doc, data, config, pageWidth, margin);
+  addThermalPerformanceSection(doc, data, config, pageWidth, margin, autoTable);
   doc.addPage();
 
   // Add compliance summary if requested
@@ -114,7 +118,7 @@ export function generatePDFReport(
  * Add cover page to document
  */
 function addCoverPage(
-  doc: jsPDF,
+  doc: JsPDF,
   data: ReportData,
   config: ReportConfig,
   pageWidth: number,
@@ -166,7 +170,7 @@ function addCoverPage(
  * Add table of contents
  */
 function addTableOfContents(
-  doc: jsPDF,
+  doc: JsPDF,
   pageWidth: number,
   margin: number
 ): number {
@@ -202,11 +206,12 @@ function addTableOfContents(
  * Add wall assembly details section
  */
 function addWallAssemblySection(
-  doc: jsPDF,
+  doc: JsPDF,
   data: ReportData,
   config: ReportConfig,
   pageWidth: number,
-  margin: number
+  margin: number,
+  autoTable: AutoTable
 ): number {
   // Section header
   doc.setFontSize(18);
@@ -259,7 +264,7 @@ function addWallAssemblySection(
  * Add calculations results section
  */
 function addCalculationsSection(
-  doc: jsPDF,
+  doc: JsPDF,
   data: ReportData,
   config: ReportConfig,
   pageWidth: number,
@@ -318,11 +323,12 @@ function addCalculationsSection(
  * Add thermal performance analysis section
  */
 function addThermalPerformanceSection(
-  doc: jsPDF,
+  doc: JsPDF,
   data: ReportData,
   config: ReportConfig,
   pageWidth: number,
-  margin: number
+  margin: number,
+  autoTable: AutoTable
 ): number {
   let y = margin;
 
@@ -375,7 +381,7 @@ function addThermalPerformanceSection(
  * Add compliance summary section
  */
 function addComplianceSection(
-  doc: jsPDF,
+  doc: JsPDF,
   data: ReportData,
   config: ReportConfig,
   pageWidth: number,
@@ -437,7 +443,7 @@ function addComplianceSection(
  * Add recommendations section
  */
 function addRecommendationsSection(
-  doc: jsPDF,
+  doc: JsPDF,
   data: ReportData,
   config: ReportConfig,
   pageWidth: number,
@@ -515,7 +521,7 @@ function generateRecommendations(data: ReportData): Array<{ title: string; descr
 /**
  * Add page numbers to document
  */
-function addPageNumbers(doc: jsPDF): void {
+function addPageNumbers(doc: JsPDF): void {
   const totalPages = doc.getNumberOfPages();
 
   for (let i = 1; i <= totalPages; i++) {
@@ -555,12 +561,12 @@ function formatDate(date: Date, format: string = 'yyyy-MM-dd'): string {
  * @param config - Report configuration
  * @param filename - Output filename (without .pdf extension)
  */
-export function downloadPDFReport(
+export async function downloadPDFReport(
   data: ReportData,
   config: ReportConfig = {},
   filename: string = 'wall-assembly-report'
-): void {
-  const doc = generatePDFReport(data, config);
+): Promise<void> {
+  const doc = await generatePDFReport(data, config);
   const safeFilename = filename.replace(/[^a-z0-9]/gi, '_').toLowerCase();
   doc.save(`${safeFilename}.pdf`);
 }

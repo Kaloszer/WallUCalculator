@@ -60,7 +60,7 @@ export function ComparisonCharts({
     const maxThickness = Math.max(...assemblies.map(a => a.thickness));
 
     return {
-      labels: ['Thermal Resistance', 'Cost Efficiency', 'Compactness'],
+      labels: ['Thermal resistance', 'Cost efficiency', 'Compactness'],
       datasets: assemblies.map((assembly, index) => ({
         label: assembly.name,
         data: [
@@ -205,7 +205,7 @@ export function ComparisonCharts({
       {/* Performance Radar Chart */}
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold">Performance Comparison</h3>
+          <h3 className="text-lg font-semibold">Performance comparison</h3>
           <div className="flex flex-wrap gap-2">
             {assemblies.map((assembly, index) => (
               <Badge
@@ -225,7 +225,7 @@ export function ComparisonCharts({
 
       {/* Cost Breakdown Bar Chart */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">Cost Breakdown by Material</h3>
+        <h3 className="text-lg font-semibold mb-4">Cost breakdown by material</h3>
         <div className="h-[300px]">
           <Bar data={barData} options={barOptions} />
         </div>

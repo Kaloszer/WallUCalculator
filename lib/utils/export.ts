@@ -5,11 +5,10 @@
  * Supports JSON, CSV, PDF, and Excel formats
  */
 
-import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { WallComponent, StudWallConfig, ThermalPerformance } from '../types/domain';
 import { calculateLayerResistances } from '../calculations/rValue';
-import { downloadPDFReport, ReportData, ReportConfig } from './reporting';
+import type { ReportData, ReportConfig } from './reporting';
 
 /**
  * Export format types
@@ -62,19 +61,21 @@ export interface ExportData {
 }
 
 /**
- * Export wall assembly data to specified format
+ * Export wall assembly data to specified format. Excel and PDF libraries are
+ * loaded on demand so they never ship in the main bundle.
  *
  * @param data - Data to export
  * @param options - Export configuration options
  */
-export function exportData(data: ExportData, options: ExportOptions): void {
+export async function exportData(data: ExportData, options: ExportOptions): Promise<void> {
   const {
     format,
     filename = 'wall-assembly-export',
     reportConfig = {}
   } = options;
 
-  const safeFilename = filename.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  // Keep hyphens and underscores so the downloaded name matches what was typed.
+  const safeFilename = filename.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
 
   switch (format) {
     case 'json':
@@ -84,10 +85,10 @@ export function exportData(data: ExportData, options: ExportOptions): void {
       exportAsCSV(data, safeFilename);
       break;
     case 'excel':
-      exportAsExcel(data, safeFilename);
+      await exportAsExcel(data, safeFilename);
       break;
     case 'pdf':
-      exportAsPDF(data, safeFilename, reportConfig);
+      await exportAsPDF(data, safeFilename, reportConfig);
       break;
     default:
       throw new Error(`Unsupported export format: ${format}`);
@@ -133,7 +134,8 @@ function exportAsCSV(data: ExportData, filename: string): void {
 /**
  * Export data as Excel workbook
  */
-function exportAsExcel(data: ExportData, filename: string): void {
+async function exportAsExcel(data: ExportData, filename: string): Promise<void> {
+  const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
 
   // Components sheet
@@ -199,7 +201,8 @@ function exportAsExcel(data: ExportData, filename: string): void {
 /**
  * Export data as PDF report
  */
-function exportAsPDF(data: ExportData, filename: string, reportConfig: ReportConfig): void {
+async function exportAsPDF(data: ExportData, filename: string, reportConfig: ReportConfig): Promise<void> {
+  const { generatePDFReport } = await import('./reporting');
   const reportData: ReportData = {
     components: data.components,
     studWallConfig: data.studWallConfig,
@@ -210,7 +213,8 @@ function exportAsPDF(data: ExportData, filename: string, reportConfig: ReportCon
     generatedAt: new Date(data.metadata.exportedAt)
   };
 
-  downloadPDFReport(reportData, reportConfig, filename);
+  const doc = await generatePDFReport(reportData, reportConfig);
+  doc.save(`${filename}.pdf`);
 }
 
 /**
