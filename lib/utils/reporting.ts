@@ -8,8 +8,7 @@
 import jsPDF from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { WallComponent, StudWallConfig, ThermalPerformance } from '../types/domain';
-import { calculateTotalRValue, calculateUValue } from '../calculations/rValue';
-import { calculateComponentRValue } from '../calculations/rValue';
+import { calculateLayerResistances, RSE, RSI } from '../calculations/rValue';
 
 /**
  * Report configuration options
@@ -73,37 +72,36 @@ export function generatePDFReport(
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 15;
 
-  let yPosition = margin;
 
   // Add cover page
   addCoverPage(doc, data, config, pageWidth, pageHeight);
   doc.addPage();
 
   // Add table of contents
-  yPosition = addTableOfContents(doc, pageWidth, margin);
+  addTableOfContents(doc, pageWidth, margin);
   doc.addPage();
 
   // Add wall assembly details
-  yPosition = addWallAssemblySection(doc, data, config, pageWidth, margin);
+  addWallAssemblySection(doc, data, config, pageWidth, margin);
   doc.addPage();
 
   // Add calculations results
-  yPosition = addCalculationsSection(doc, data, config, pageWidth, margin);
+  addCalculationsSection(doc, data, config, pageWidth, margin);
   doc.addPage();
 
   // Add thermal performance analysis
-  yPosition = addThermalPerformanceSection(doc, data, config, pageWidth, margin);
+  addThermalPerformanceSection(doc, data, config, pageWidth, margin);
   doc.addPage();
 
   // Add compliance summary if requested
   if (config.includeCompliance) {
-    yPosition = addComplianceSection(doc, data, config, pageWidth, margin);
+    addComplianceSection(doc, data, config, pageWidth, margin);
     doc.addPage();
   }
 
   // Add recommendations if requested
   if (config.includeRecommendations) {
-    yPosition = addRecommendationsSection(doc, data, config, pageWidth, margin);
+    addRecommendationsSection(doc, data, config, pageWidth, margin);
   }
 
   // Add page numbers
@@ -220,11 +218,12 @@ function addWallAssemblySection(
     startY: margin + 15,
     head: [['#', 'Material', 'Thickness (mm)', 'λ-Value (W/mK)', 'R-Value (m²K/W)', 'Studs']],
     body: data.components.map((comp, index) => [
+      // layer R inside this assembly (ISO 6946 combined method for the stud layer)
       index + 1,
       comp.material,
       comp.thickness.toFixed(1),
       comp.conductivity.toFixed(3),
-      calculateComponentRValue(comp, data.studWallConfig).toFixed(3),
+      (calculateLayerResistances(data.components, data.studWallConfig)[index] ?? 0).toFixed(3),
       comp.hasStuds ? 'Yes' : 'No'
     ]),
     theme: 'grid',
@@ -234,7 +233,7 @@ function addWallAssemblySection(
 
   // Stud wall configuration
   if (data.studWallConfig && data.studWallConfig.type !== 'none') {
-    const y = (doc as any).lastAutoTable.finalY + 10;
+    const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10;
     doc.setFontSize(12);
     doc.text('Stud Wall Configuration:', margin, y);
 
@@ -253,7 +252,7 @@ function addWallAssemblySection(
     });
   }
 
-  return (doc as any).lastAutoTable.finalY + 50;
+  return (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 50;
 }
 
 /**
@@ -301,8 +300,8 @@ function addCalculationsSection(
 
   doc.setFontSize(10);
   const calculations = [
-    `Total R-Value (components): ${data.performance.totalRValue.toFixed(3)} m²K/W`,
-    `Total R-Value (with air films): ${(data.performance.totalRValue + 0.17).toFixed(3)} m²K/W`,
+    `Total R-Value (layers only): ${(data.performance.totalRValue - RSI - RSE).toFixed(3)} m²K/W`,
+    `Total R-Value (with surface resistances): ${data.performance.totalRValue.toFixed(3)} m²K/W`,
     `U-Value: ${data.performance.uValue.toFixed(3)} W/m²K`,
     `Heat Loss Rate: ${(data.performance.uValue * (data.insideTemp - data.outsideTemp)).toFixed(2)} W/m²`
   ];
@@ -337,9 +336,10 @@ function addThermalPerformanceSection(
   autoTable(doc, {
     startY: y,
     head: [['Component', 'R-Value (m²K/W)', 'Contribution (%)']],
-    body: data.components.map(comp => {
-      const rValue = calculateComponentRValue(comp, data.studWallConfig);
-      const contribution = (rValue / data.performance.totalRValue) * 100;
+    body: data.components.map((comp, index) => {
+      const rValue = calculateLayerResistances(data.components, data.studWallConfig)[index] ?? 0;
+      const layersTotal = data.performance.totalRValue - RSI - RSE;
+      const contribution = layersTotal > 0 ? (rValue / layersTotal) * 100 : 0;
       return [
         comp.material || 'Unnamed',
         rValue.toFixed(3),
@@ -356,7 +356,7 @@ function addThermalPerformanceSection(
     }
   });
 
-  y = (doc as any).lastAutoTable.finalY + 15;
+  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 15;
 
   // Cost analysis
   doc.setFontSize(12);

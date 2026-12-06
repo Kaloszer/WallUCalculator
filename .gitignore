@@ -43,3 +43,8 @@ feature.md
 # use bun, not npm
 package-lock.json
 tsconfig.tsbuildinfo
+
+# local agent/test artifacts
+.omc/
+playwright-report/
+test-results/

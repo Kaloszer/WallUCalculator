@@ -2,20 +2,10 @@
 
 import { useMemo } from "react";
 import { Line } from "react-chartjs-2";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
+import type { ChartData, ChartOptions } from "chart.js";
 import { calculateTotalRValue } from "@/lib/calculations/rValue";
 import type { WallComponent, StudWallConfig } from "@/lib/types/domain";
-
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+import { useChartTheme, withAlpha } from "../useChartTheme";
 
 interface SensitivitySweepProps {
   components: WallComponent[];
@@ -27,16 +17,17 @@ const MAX_MM = 400;
 const STEP_MM = 25;
 
 /**
- * Sweeps the primary insulation layer's thickness and plots the resulting
- * whole-wall U-value, so the diminishing-returns "knee" is obvious.
+ * Sweeps the thickest insulation layer and plots the whole-wall U-value, so the
+ * point of diminishing returns is easy to see.
  */
 export function SensitivitySweep({ components, studWallConfig }: SensitivitySweepProps) {
+  const theme = useChartTheme();
+
   const sweep = useMemo(() => {
-    // Pick the thickest insulation layer as the one to vary.
     let targetIndex = -1;
     let targetThickness = 0;
     components.forEach((component, index) => {
-      if (component.isInsulation && component.thickness > targetThickness) {
+      if (component.isInsulation && component.conductivity > 0 && component.thickness > targetThickness) {
         targetThickness = component.thickness;
         targetIndex = index;
       }
@@ -47,14 +38,12 @@ export function SensitivitySweep({ components, studWallConfig }: SensitivitySwee
     for (let t = MIN_MM; t <= MAX_MM; t += STEP_MM) thicknesses.push(t);
 
     const uValues = thicknesses.map((thickness) => {
-      const variant = components.map((component, index) =>
-        index === targetIndex ? { ...component, thickness } : component
-      );
+      const variant = components.map((component, index) => (index === targetIndex ? { ...component, thickness } : component));
       const rValue = calculateTotalRValue(variant, studWallConfig, true);
       return rValue > 0 ? 1 / rValue : 0;
     });
 
-    // Diminishing-returns knee: first step where adding STEP_MM improves U by < 0.01 W/m²K.
+    // First step where another 25 mm improves U by less than 0.01 W/m²K
     let kneeThickness: number | null = null;
     for (let i = 1; i < uValues.length; i++) {
       if (uValues[i - 1] - uValues[i] < 0.01) {
@@ -63,60 +52,88 @@ export function SensitivitySweep({ components, studWallConfig }: SensitivitySwee
       }
     }
 
+    const current = components[targetIndex];
+    const currentR = calculateTotalRValue(components, studWallConfig, true);
     return {
-      layerName: components[targetIndex].material,
-      currentThickness: components[targetIndex].thickness,
+      layerName: current.material,
+      currentThickness: current.thickness,
+      currentU: currentR > 0 ? 1 / currentR : 0,
       thicknesses,
       uValues,
       kneeThickness,
     };
   }, [components, studWallConfig]);
 
-  if (!sweep) {
+  const chart = useMemo(() => {
+    if (!sweep) return null;
+    const data: ChartData<"line", { x: number; y: number }[]> = {
+      datasets: [
+        {
+          label: "U-value",
+          data: sweep.thicknesses.map((t, i) => ({ x: t, y: sweep.uValues[i] })),
+          borderColor: theme.primary,
+          backgroundColor: withAlpha(theme.primary, 0.12),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 0,
+          borderWidth: 2,
+        },
+        {
+          label: "This wall",
+          data: [{ x: sweep.currentThickness, y: sweep.currentU }],
+          borderColor: theme.orange,
+          backgroundColor: theme.orange,
+          pointRadius: 5,
+          showLine: false,
+        },
+      ],
+    };
+    const options: ChartOptions<"line"> = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: "nearest", axis: "x", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: (items) => `${items[0].parsed.x} mm`,
+            label: (item) => `${item.dataset.label}: ${(item.parsed.y ?? 0).toFixed(3)} W/m²K`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: "linear",
+          min: MIN_MM,
+          max: Math.max(MAX_MM, sweep.currentThickness),
+          title: { display: true, text: `${sweep.layerName} thickness (mm)`, color: theme.muted },
+          grid: { color: theme.grid },
+          ticks: { color: theme.muted },
+        },
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: "U-value (W/m²K)", color: theme.muted },
+          grid: { color: theme.grid },
+          ticks: { color: theme.muted },
+        },
+      },
+    };
+    return { data, options };
+  }, [sweep, theme]);
+
+  if (!sweep || !chart) {
     return (
       <p className="text-sm text-muted-foreground">
-        Add an insulation layer to the assembly to see how its thickness affects the U-value.
+        Add an insulation layer to see how its thickness affects the U-value.
       </p>
     );
   }
 
-  const data = {
-    labels: sweep.thicknesses.map((t) => `${t}`),
-    datasets: [
-      {
-        label: "U-value (W/m²K)",
-        data: sweep.uValues,
-        borderColor: "#2563eb",
-        backgroundColor: "rgba(37, 99, 235, 0.1)",
-        fill: true,
-        tension: 0.3,
-        pointRadius: 2,
-      },
-    ],
-  };
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        callbacks: {
-          title: (items: { label: string }[]) => `${items[0].label} mm`,
-          label: (ctx: { raw: unknown }) => `U-value: ${(ctx.raw as number).toFixed(3)} W/m²K`,
-        },
-      },
-    },
-    scales: {
-      x: { title: { display: true, text: `${sweep.layerName} thickness (mm)` } },
-      y: { title: { display: true, text: "U-value (W/m²K)" }, beginAtZero: true },
-    },
-  };
-
   return (
     <div className="space-y-3">
-      <div className="h-[300px] w-full">
-        <Line data={data} options={options} />
+      <div className="h-64 w-full">
+        <Line data={chart.data} options={chart.options} />
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
         <span>
@@ -124,9 +141,8 @@ export function SensitivitySweep({ components, studWallConfig }: SensitivitySwee
         </span>
         {sweep.kneeThickness !== null && (
           <span>
-            Diminishing returns beyond{" "}
-            <span className="font-medium text-foreground">{sweep.kneeThickness} mm</span> — thicker
-            insulation adds little.
+            Beyond <span className="font-medium text-foreground">{sweep.kneeThickness} mm</span>, each extra 25 mm improves U
+            by less than 0.01 W/m²K.
           </span>
         )}
       </div>

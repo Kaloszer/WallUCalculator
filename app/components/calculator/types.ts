@@ -1,146 +1,57 @@
 /**
- * Calculator Component Types
+ * Calculator types and example walls.
  *
- * This file re-exports domain types and calculations from the lib/ layer
- * for backward compatibility with existing components.
+ * Layers are listed from the inside (room side) to the outside.
  */
 
-import type {
-  WallComponent,
-  Material,
-  StudWallType,
-  StudWallConfig,
-  TemperatureDataPoint,
-  VaporPressureDataPoint,
-  CondensationRisk,
-  DewPointResult,
-  ThermalPerformance,
-} from '../../../lib/types/domain';
+import type { ExampleWall, StudWallConfig, StudWallType, WallComponent } from '@/lib/types/domain';
 
-import type { ExampleWall } from '../../../lib/types/domain';
+export type { ExampleWall, StudWallConfig, StudWallType, WallComponent };
+export { MATERIALS as commonMaterials } from '@/lib/constants/materials';
+export { IJOIST_DEPTHS, STUD_WALL_CONFIGS as studWallConfigs } from '@/lib/constants/studWalls';
+export { MAX_LAYERS } from './context/WallCalculatorContext';
 
-export type { WallComponent, Material, StudWallType, StudWallConfig, TemperatureDataPoint, VaporPressureDataPoint, CondensationRisk, DewPointResult, ThermalPerformance };
-export type { ExampleWall };
-
-// Material property type (kept for backward compatibility)
-export type MaterialProperty = number | string;
-
-// Constants
-export {
-  MATERIALS as commonMaterials,
-  getMaterialByName,
-  getInsulationMaterials,
-  getStructuralMaterials,
-} from '../../../lib/constants/materials';
-
-export {
-  IJOIST_DEPTHS,
-  STUD_WALL_CONFIGS as studWallConfigs,
-  getStudConfig,
-  hasStuds,
-  getValidIJoistDepth,
-} from '../../../lib/constants/studWalls';
-
-export const MAX_LAYERS = 8;
-
-// Calculation functions - re-export with legacy names for backward compatibility
-export {
-  calculateComponentRValue as calculateRValue,
-  calculateTotalRValue,
-  calculateUValue,
-} from '../../../lib/calculations/rValue';
-
-export {
-  calculateDewPoint,
-  calculateSaturationPressure,
-  willCondensationOccur,
-  getCondensationRiskLevel,
-} from '../../../lib/calculations/dewPoint';
-
-export {
-  calculateTemperatures,
-  calculateVaporPressureGradient,
-  checkCondensationRisk,
-  findDewPointPosition,
-  getTemperatureDataPoints,
-} from '../../../lib/calculations/temperatureGradient';
-
-export {
-  calculateComponentCost as calculateCost,
-  calculateTotalCost,
-  calculateCostEffectiveness,
-  calculateInsulationROI as calculateROI,
-} from '../../../lib/calculations/cost';
-
-// Utility functions
-export {
-  getMaterialColor,
-  isLightColor,
-  getContrastTextColor,
-  validateWallComponent,
-  searchMaterials,
-  groupMaterialsByType,
-  sortMaterialsByConductivity,
-  sortMaterialsByCostEffectiveness,
-  formatThickness,
-  formatConductivity,
-  formatCost,
-} from '../../../lib/utils/materialHelpers';
-
-export {
-  CHART_COLORS,
-  getBaseChartOptions,
-  getDualAxisChartOptions,
-  createTooltipFormatter,
-  createLabelFormatter,
-  createDewPointAnnotation,
-  createTemperatureDataset,
-  createVaporPressureDataset,
-  createSaturationPressureDataset,
-  createChartData,
-  isValidChartData,
-  getChartStatistics,
-  registerChartComponents,
-} from '../../../lib/utils/chartHelpers';
-
-// Example wall configurations
 export const exampleWalls: ExampleWall[] = [
   {
-    name: "Standard Stud Wall with Service Space",
-    studWallType: "standard",
+    name: 'Timber frame with service layer',
+    studWallType: 'standard',
     components: [
-      { material: "Gypsum Board", thickness: 12.5, conductivity: 0.2, isInsulation: false },
-      { material: "Vapour Barrier", thickness: 1, conductivity: 0.4, isInsulation: false },
-      { material: "Service Space", thickness: 50, conductivity: 0.036, isInsulation: true },
-      { material: "Mineral Wool λ0.036", thickness: 150, conductivity: 0.036, isInsulation: true, hasStuds: true },
-      { material: "Windbreak", thickness: 1, conductivity: 0.2, isInsulation: false },
-      { material: "OSB", thickness: 12, conductivity: 0.13, isInsulation: false },
-    ]
+      { material: 'Gypsum Board', thickness: 12.5, conductivity: 0.2, isInsulation: false, vaporResistance: 8 },
+      { material: 'Service Space', thickness: 50, conductivity: 0.036, isInsulation: true, vaporResistance: 1 },
+      { material: 'Vapour Barrier', thickness: 1, conductivity: 0.4, isInsulation: false, vaporResistance: 100000 },
+      { material: 'Mineral Wool λ0.036', thickness: 150, conductivity: 0.036, isInsulation: true, hasStuds: true, vaporResistance: 1 },
+      { material: 'Windbreak', thickness: 1, conductivity: 0.2, isInsulation: false, vaporResistance: 100 },
+    ],
   },
   {
-    name: "I-Joist Wall with Mineral Wool",
-    studWallType: "i-joist",
-    iJoistDepth: 200,
+    name: 'I-joist wall with wood fibre board',
+    studWallType: 'i-joist',
+    iJoistDepth: 250,
     components: [
-      { material: "Gypsum Board", thickness: 12.5, conductivity: 0.2, isInsulation: false },
-      { material: "Mineral Wool λ0.036", thickness: 200, conductivity: 0.036, isInsulation: true, hasStuds: true },
-      { material: "Vapour Barrier", thickness: 1, conductivity: 0.4, isInsulation: false },
-      { material: "OSB", thickness: 12, conductivity: 0.13, isInsulation: false },
-      { material: "Plaster", thickness: 12, conductivity: 0.5, isInsulation: false },
-    ]
+      { material: 'Gypsum Board', thickness: 12.5, conductivity: 0.2, isInsulation: false, vaporResistance: 8 },
+      { material: 'OSB', thickness: 15, conductivity: 0.13, isInsulation: false, vaporResistance: 150 },
+      { material: 'Mineral Wool λ0.036', thickness: 250, conductivity: 0.036, isInsulation: true, hasStuds: true, vaporResistance: 1 },
+      { material: 'Wood Fibre Board', thickness: 60, conductivity: 0.048, isInsulation: true, vaporResistance: 5 },
+    ],
   },
   {
-    name: "Brick Wall with Mineral Wool",
-    studWallType: "none",
+    name: 'Concrete with EPS (ETICS)',
+    studWallType: 'none',
     components: [
-      { material: "Brick", thickness: 102, conductivity: 1.7, isInsulation: false },
-      { material: "Mineral Wool λ0.036", thickness: 200, conductivity: 0.036, isInsulation: true },
-      { material: "Brick", thickness: 102, conductivity: 1.7, isInsulation: false },
-    ]
-  }
+      { material: 'Plaster', thickness: 15, conductivity: 0.5, isInsulation: false, vaporResistance: 10 },
+      { material: 'Concrete', thickness: 200, conductivity: 1.7, isInsulation: false, vaporResistance: 100 },
+      { material: 'EPS Foam', thickness: 150, conductivity: 0.035, isInsulation: true, vaporResistance: 50 },
+      { material: 'Plaster', thickness: 8, conductivity: 0.5, isInsulation: false, vaporResistance: 10 },
+    ],
+  },
+  {
+    name: 'Brick cavity wall, full fill',
+    studWallType: 'none',
+    components: [
+      { material: 'Plaster', thickness: 15, conductivity: 0.5, isInsulation: false, vaporResistance: 10 },
+      { material: 'Brick', thickness: 102, conductivity: 0.77, isInsulation: false, vaporResistance: 10 },
+      { material: 'Mineral Wool λ0.034', thickness: 100, conductivity: 0.034, isInsulation: true, vaporResistance: 1 },
+      { material: 'Brick', thickness: 102, conductivity: 0.77, isInsulation: false, vaporResistance: 10 },
+    ],
+  },
 ];
-
-// Legacy logger function (kept for backward compatibility)
-export const logger = (component: string, action: string, data?: MaterialProperty) => {
-  console.log(`[${component}] ${action}`, data ? data : '');
-};

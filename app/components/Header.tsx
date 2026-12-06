@@ -1,57 +1,64 @@
+'use client'
+
 import Link from "next/link";
-import { GithubIcon } from "@/app/components/icons/BrandIcons"
-import { Button } from "@/components/ui/button"
+import { usePathname } from "next/navigation";
+import { Layers } from "lucide-react";
+import { GithubIcon } from "@/app/components/icons/BrandIcons";
+import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "./ThemeToggle";
+import { cn } from "@/lib/utils";
 
-interface HeaderProps {
-  showTitle?: boolean;
-}
+const NAV = [
+  { href: "/", label: "Home" },
+  { href: "/calculator", label: "Calculator" },
+  { href: "/houseSamplePage", label: "House view" },
+];
 
-export default function Header({ showTitle = true }: HeaderProps) {
+export default function Header() {
+  const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.replace(/\/$/, "").startsWith(href);
+
   return (
-    <header className="py-6 px-8 flex items-center border-b bg-white/50 backdrop-blur-xs sticky top-0 z-50">
-      <nav className="flex gap-6 items-center mr-12">
-        <Link 
-          href="/" 
-          className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-        >
-          Home
+    <header className="sticky top-0 z-50 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+          <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <Layers className="size-4" />
+          </span>
+          <span className="hidden sm:inline">WallU</span>
         </Link>
-        <Link 
-          href="/calculator"
-          className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-        >
-          Calculator
-        </Link>
-      </nav>
-      {showTitle && (
-        <div className="flex-1">
-          <Link href="/" className="no-underline">
-            <h1 className="text-2xl font-bold bg-linear-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">
-              Wall U-Value Calculator
-            </h1>
-            <p className="text-sm text-slate-600">
-              Calculate thermal performance of wall assemblies
-            </p>
-          </Link>
+
+        <nav className="flex items-center gap-1 text-sm" aria-label="Main">
+          {NAV.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(item.href) ? "page" : undefined}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                isActive(item.href) && "bg-accent text-foreground"
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
+          <Button variant="ghost" size="icon" asChild>
+            <a
+              href="https://github.com/Kaloszer/WallUCalculator"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Source code on GitHub"
+              title="Source code on GitHub"
+            >
+              <GithubIcon className="size-4" />
+            </a>
+          </Button>
         </div>
-      )}
-      <div className="ml-auto">
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          asChild
-        >
-          <a
-            href="https://github.com/Kaloszer"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-slate-600 hover:text-slate-900"
-          >
-            <GithubIcon className="h-4 w-4" />
-            GitHub
-          </a>
-        </Button>
       </div>
     </header>
   );

@@ -13,7 +13,8 @@ import {
   Legend,
   CategoryScale,
   LinearScale,
-  BarElement
+  BarElement,
+  type TooltipItem
 } from 'chart.js';
 import { Radar, Bar } from 'react-chartjs-2';
 import { Badge } from '@/components/ui/badge';
@@ -42,14 +43,13 @@ export function ComparisonCharts({
   assemblies,
   wallAssemblies,
   bestPerformingIndex,
-  mostEfficientIndex
 }: ComparisonChartsProps) {
-  const colors = [
+  const colors = useMemo(() => [
     { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgb(59, 130, 246)' },
     { bg: 'rgba(34, 197, 94, 0.2)', border: 'rgb(34, 197, 94)' },
     { bg: 'rgba(250, 204, 21, 0.2)', border: 'rgb(250, 204, 21)' },
     { bg: 'rgba(239, 68, 68, 0.2)', border: 'rgb(239, 68, 68)' }
-  ];
+  ], []);
 
   // Prepare radar chart data for performance comparison
   const radarData = useMemo(() => {
@@ -173,10 +173,11 @@ export function ComparisonCharts({
         backgroundColor: 'rgba(0, 0, 0, 0.8)',
         padding: 12,
         callbacks: {
-          label: (context: any) => {
+          label: (context: TooltipItem<'bar'>) => {
             const label = context.dataset.label || '';
-            const value = context.raw || 0;
-            const total = context.chart._metasets[context.datasetIndex].total;
+            const value = Number(context.raw) || 0;
+            const total = (context.chart as unknown as { _metasets: { total: number }[] })
+              ._metasets[context.datasetIndex].total;
             const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
             return `${label}: $${value.toFixed(2)} (${percentage}%)`;
           }

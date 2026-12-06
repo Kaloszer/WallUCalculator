@@ -1,34 +1,18 @@
-FROM oven/bun:1 as builder
-
+# The app is a static export, so build it with Bun and serve the files with nginx.
+FROM oven/bun:1 AS builder
 WORKDIR /app
-
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
-
 COPY . .
-RUN mkdir -p public && bun run build
+ENV NODE_ENV=production
+RUN bun run build
 
-FROM oven/bun:1-slim as runner
-
-WORKDIR /app
-
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/bun.lock ./
-RUN bun install --frozen-lockfile --production
-
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/.next/static ./.next/static
-RUN mkdir -p public
-COPY --from=builder /app/public ./public
-
-EXPOSE 3000
-ENV PORT 3000
-ENV HOSTNAME "0.0.0.0"
-
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-  CMD bun -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-
-# Run as the non-root user shipped in the oven/bun image.
-USER bun
-
-CMD ["bun", "run", "start"]
+# Unprivileged nginx listens on 8080 and runs as the nginx user
+FROM nginxinc/nginx-unprivileged:alpine AS runner
+# The production build uses basePath /WallUCalculator, same as GitHub Pages.
+COPY --from=builder /app/out /usr/share/nginx/html/WallUCalculator
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+USER nginx
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+  CMD wget -qO- http://127.0.0.1:8080/WallUCalculator/ >/dev/null || exit 1

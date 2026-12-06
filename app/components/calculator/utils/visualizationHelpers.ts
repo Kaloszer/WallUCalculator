@@ -1,7 +1,19 @@
-import { commonMaterials, logger } from "../types";
+import { MATERIALS } from '@/lib/constants/materials';
 
-export const getComponentColor = (material: string) => {
-  const materialInfo = commonMaterials.find(m => m.name === material);
-  logger('visualization', 'Getting color for material', materialInfo?.color);
-  return materialInfo ? materialInfo.color : "#95a5a6";
-};
+const FALLBACK = '#94a3b8';
+
+/** Display colour for a material name; falls back to the user's material database, then grey. */
+export function getComponentColor(material: string): string {
+  const builtIn = MATERIALS.find((m) => m.name === material);
+  if (builtIn) return builtIn.color;
+  if (typeof window !== 'undefined') {
+    try {
+      const db = JSON.parse(localStorage.getItem('wallu_materials_db') ?? '[]');
+      const match = Array.isArray(db) ? db.find((m: { name?: string }) => m?.name === material) : undefined;
+      if (match && typeof match.color === 'string') return match.color;
+    } catch {
+      // ignore
+    }
+  }
+  return FALLBACK;
+}

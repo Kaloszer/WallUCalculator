@@ -1,150 +1,101 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import Fuse from 'fuse.js';
-import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterials';
+import { useId } from 'react';
+import { Search, RotateCcw } from 'lucide-react';
+import { materialTypes } from '@/lib/constants/defaultMaterials';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 
-interface MaterialSearchProps {
-  materials: ExtendedMaterial[];
-  onSearch: (results: ExtendedMaterial[]) => void;
-  onFilter: (filters: { type?: string }) => void;
-  onSort: (sortBy: 'name' | 'conductivity' | 'cost', order: 'asc' | 'desc') => void;
+export type MaterialSortBy = 'name' | 'conductivity' | 'cost';
+export type MaterialSortOrder = 'asc' | 'desc';
+
+export interface MaterialCriteria {
+  query: string;
+  type: string;
+  sortBy: MaterialSortBy;
+  order: MaterialSortOrder;
 }
 
-export default function MaterialSearch({
-  materials,
-  onSearch,
-  onFilter,
-  onSort,
-}: MaterialSearchProps) {
-  const [query, setQuery] = useState('');
-  const [selectedType, setSelectedType] = useState<string>('');
-  const [sortBy, setSortBy] = useState<'name' | 'conductivity' | 'cost'>('name');
-  const [order, setOrder] = useState<'asc' | 'desc'>('asc');
+export const DEFAULT_MATERIAL_CRITERIA: MaterialCriteria = {
+  query: '',
+  type: '',
+  sortBy: 'name',
+  order: 'asc',
+};
 
-  const fuse = new Fuse(materials, {
-    keys: ['name', 'description', 'type'],
-    threshold: 0.3,
-  }) as Fuse<ExtendedMaterial>;
+interface MaterialSearchProps {
+  criteria: MaterialCriteria;
+  onChange: (criteria: MaterialCriteria) => void;
+}
 
-  const handleSearch = useCallback((searchQuery: string) => {
-    setQuery(searchQuery);
-    if (!searchQuery.trim()) {
-      let results = materials;
-      if (selectedType) {
-        results = results.filter(m => m.type === selectedType);
-      }
-      onSearch(results);
-    } else {
-      const startTime = performance.now();
-      const results = fuse.search(searchQuery).map(r => r.item);
-      const endTime = performance.now();
-      console.log(`Search took ${(endTime - startTime).toFixed(2)}ms for ${results.length} results`);
+const selectClass =
+  'border-input bg-background h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
-      if (selectedType) {
-        const filtered = results.filter(m => m.type === selectedType);
-        onSearch(filtered);
-      } else {
-        onSearch(results);
-      }
-    }
-  }, [fuse, materials, selectedType, onSearch]);
+export default function MaterialSearch({ criteria, onChange }: MaterialSearchProps) {
+  const id = useId();
+  const { query, type, sortBy, order } = criteria;
 
-  const handleFilterChange = useCallback((type: string) => {
-    setSelectedType(type);
-    if (!query.trim()) {
-      onFilter({ type: type || undefined });
-    } else {
-      handleSearch(query);
-    }
-  }, [query, onFilter, handleSearch]);
-
-  const handleSortChange = useCallback((newSortBy: 'name' | 'conductivity' | 'cost') => {
+  const handleQuickSort = (newSortBy: MaterialSortBy) => {
     if (newSortBy === sortBy) {
-      const newOrder = order === 'asc' ? 'desc' : 'asc';
-      setOrder(newOrder);
-      onSort(newSortBy, newOrder);
+      onChange({ ...criteria, order: order === 'asc' ? 'desc' : 'asc' });
     } else {
-      setSortBy(newSortBy);
-      setOrder('asc');
-      onSort(newSortBy, 'asc');
+      onChange({ ...criteria, sortBy: newSortBy, order: 'asc' });
     }
-  }, [sortBy, order, onSort]);
-
-  const handleReset = () => {
-    setQuery('');
-    setSelectedType('');
-    setSortBy('name');
-    setOrder('asc');
-    onSearch(materials);
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-xs border border-gray-200">
+    <div className="bg-card p-6 rounded-lg shadow-xs border">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Search Materials
-          </label>
+        <div className="md:col-span-2 space-y-1">
+          <Label htmlFor={`${id}-query`}>Search Materials</Label>
           <div className="relative">
-            <input
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              id={`${id}-query`}
               type="text"
               value={query}
-              onChange={(e) => handleSearch(e.target.value)}
+              onChange={(e) => onChange({ ...criteria, query: e.target.value })}
               placeholder="Search by name, description, or type..."
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 pl-10"
+              className="pl-10"
             />
-            <svg
-              className="absolute left-3 top-2.5 h-5 w-5 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Material Type
-          </label>
+        <div className="space-y-1">
+          <Label htmlFor={`${id}-type`}>Material Type</Label>
           <select
-            value={selectedType}
-            onChange={(e) => handleFilterChange(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            id={`${id}-type`}
+            value={type}
+            onChange={(e) => onChange({ ...criteria, type: e.target.value })}
+            className={selectClass}
           >
             <option value="">All Types</option>
-            {materialTypes.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.icon} {type.label}
+            {materialTypes.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.icon} {t.label}
               </option>
             ))}
           </select>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Sort By
-          </label>
+        <div className="space-y-1">
+          <Label htmlFor={`${id}-sort`}>Sort By</Label>
           <div className="flex gap-2">
             <select
+              id={`${id}-sort`}
               value={`${sortBy}-${order}`}
               onChange={(e) => {
                 const [newSortBy, newOrder] = e.target.value.split('-') as [
-                  'name' | 'conductivity' | 'cost',
-                  'asc' | 'desc'
+                  MaterialSortBy,
+                  MaterialSortOrder,
                 ];
-                setSortBy(newSortBy);
-                setOrder(newOrder);
-                onSort(newSortBy, newOrder);
+                onChange({ ...criteria, sortBy: newSortBy, order: newOrder });
               }}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className={`${selectClass} flex-1`}
             >
               <option value="name-asc">Name (A-Z)</option>
               <option value="name-desc">Name (Z-A)</option>
@@ -153,45 +104,37 @@ export default function MaterialSearch({
               <option value="cost-asc">Cost (Low-High)</option>
               <option value="cost-desc">Cost (High-Low)</option>
             </select>
-            <button
-              onClick={handleReset}
-              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => onChange(DEFAULT_MATERIAL_CRITERIA)}
+              aria-label="Reset filters"
               title="Reset filters"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
+              <RotateCcw className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </div>
 
-      <div className="mt-4 flex gap-4 text-sm text-gray-600">
+      <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
         <span className="font-medium">Quick Sort:</span>
-        <button
-          onClick={() => handleSortChange('name')}
-          className={`hover:text-blue-600 ${sortBy === 'name' ? 'text-blue-600 font-medium' : ''}`}
-        >
-          Name
-        </button>
-        <button
-          onClick={() => handleSortChange('conductivity')}
-          className={`hover:text-blue-600 ${sortBy === 'conductivity' ? 'text-blue-600 font-medium' : ''}`}
-        >
-          Conductivity
-        </button>
-        <button
-          onClick={() => handleSortChange('cost')}
-          className={`hover:text-blue-600 ${sortBy === 'cost' ? 'text-blue-600 font-medium' : ''}`}
-        >
-          Cost
-        </button>
-        {order === 'asc' && (
-          <span className="text-gray-400">(ascending)</span>
-        )}
-        {order === 'desc' && (
-          <span className="text-gray-400">(descending)</span>
-        )}
+        {(['name', 'conductivity', 'cost'] as const).map((key) => (
+          <Button
+            key={key}
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={() => handleQuickSort(key)}
+            className={`h-auto p-0 capitalize ${sortBy === key ? 'font-semibold' : 'text-muted-foreground'}`}
+          >
+            {key}
+          </Button>
+        ))}
+        <span className="text-muted-foreground">
+          ({order === 'asc' ? 'ascending' : 'descending'})
+        </span>
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useId, useState } from 'react';
 import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterials';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 
 interface MaterialFormProps {
   material?: Partial<ExtendedMaterial> | null;
@@ -10,7 +12,9 @@ interface MaterialFormProps {
 }
 
 export default function MaterialForm({ material, onSave, onCancel }: MaterialFormProps) {
-  const [formData, setFormData] = useState<Partial<ExtendedMaterial>>({
+  const uid = useId();
+  // The parent keys this component by material, so initial state comes straight from props
+  const [formData, setFormData] = useState<Partial<ExtendedMaterial>>(() => material ?? {
     name: '',
     type: 'insulation',
     description: '',
@@ -26,14 +30,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [previewColor, setPreviewColor] = useState('#40E0D0');
-
-  useEffect(() => {
-    if (material) {
-      setFormData(material);
-      setPreviewColor(material.color ?? '#40E0D0');
-    }
-  }, [material]);
+  const [previewColor, setPreviewColor] = useState(material?.color ?? '#40E0D0');
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -80,8 +77,8 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
     setIsSubmitting(true);
     try {
       await onSave(formData);
-    } catch (err) {
-      console.error('Failed to save material:', err);
+    } catch {
+      // Parent surfaces the error notification; keep the form open
     } finally {
       setIsSubmitting(false);
     }
@@ -114,13 +111,13 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-2xl font-bold text-gray-900">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="bg-card text-card-foreground rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="p-6 border-b border-border">
+          <h2 id={`${uid}-title`} className="text-2xl font-bold">
             {material ? 'Edit Material' : 'Add New Material'}
           </h2>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             {material ? 'Update material properties' : 'Create a new material for the database'}
           </p>
         </div>
@@ -128,29 +125,31 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-name`} className="mb-1">
                 Material Name *
-              </label>
+              </Label>
               <input
                 type="text"
+                id={`${uid}-name`}
                 value={formData.name || ''}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 ${
-                  errors.name ? 'border-red-500' : 'border-gray-300'
+                className={`w-full px-4 py-2 border bg-background rounded-md focus:ring-2 focus:ring-ring ${
+                  errors.name ? 'border-destructive' : 'border-input'
                 }`}
                 placeholder="e.g., Mineral Wool Batt"
               />
-              {errors.name && <p className="text-red-600 text-sm mt-1">{errors.name}</p>}
+              {errors.name && <p className="text-destructive text-sm mt-1">{errors.name}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-type`} className="mb-1">
                 Material Type *
-              </label>
+              </Label>
               <select
+                id={`${uid}-type`}
                 value={formData.type || 'insulation'}
                 onChange={(e) => handleInputChange('type', e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 border border-input bg-background rounded-md focus:ring-2 focus:ring-ring"
               >
                 {materialTypes.map((type) => (
                   <option key={type.value} value={type.value}>
@@ -161,18 +160,19 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-color`} className="mb-1">
                 Color
-              </label>
+              </Label>
               <div className="flex gap-2">
                 <input
                   type="color"
-                  value={previewColor}
+                  id={`${uid}-color`}
+                value={previewColor}
                   onChange={(e) => {
                     setPreviewColor(e.target.value);
                     handleInputChange('color', e.target.value);
                   }}
-                  className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
+                  className="w-12 h-10 border border-input rounded cursor-pointer"
                 />
                 <input
                   type="text"
@@ -181,111 +181,118 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
                     setPreviewColor(e.target.value);
                     handleInputChange('color', e.target.value);
                   }}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 px-4 py-2 border border-input bg-background rounded-md focus:ring-2 focus:ring-ring"
                   placeholder="#40E0D0"
+                  aria-label="Color hex value"
                 />
               </div>
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-description`} className="mb-1">
                 Description
-              </label>
+              </Label>
               <textarea
+                id={`${uid}-description`}
                 value={formData.description || ''}
                 onChange={(e) => handleInputChange('description', e.target.value)}
                 rows={2}
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2 border border-input bg-background rounded-md focus:ring-2 focus:ring-ring"
                 placeholder="Brief description of the material..."
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-conductivity`} className="mb-1">
                 Thermal Conductivity (λ) *
-              </label>
+              </Label>
               <div className="flex gap-2">
                 <input
                   type="number"
                   step="0.001"
                   min="0.01"
                   max="250"
-                  value={formData.conductivity || ''}
+                  id={`${uid}-conductivity`}
+                value={formData.conductivity || ''}
                   onChange={(e) => handleInputChange('conductivity', parseFloat(e.target.value))}
-                  className={`flex-1 px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 ${
-                    errors.conductivity ? 'border-red-500' : 'border-gray-300'
+                  className={`flex-1 px-4 py-2 border bg-background rounded-md focus:ring-2 focus:ring-ring ${
+                    errors.conductivity ? 'border-destructive' : 'border-input'
                   }`}
                   placeholder="0.04"
                 />
-                <span className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-600">
+                <span className="px-4 py-2 bg-muted border border-input rounded-md text-muted-foreground">
                   W/mK
                 </span>
               </div>
-              {errors.conductivity && <p className="text-red-600 text-sm mt-1">{errors.conductivity}</p>}
+              {errors.conductivity && <p className="text-destructive text-sm mt-1">{errors.conductivity}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-vapor`} className="mb-1">
                 Vapor Resistance (μ) *
-              </label>
+              </Label>
               <div className="flex gap-2">
                 <input
                   type="number"
                   step="0.1"
                   min="1"
                   max="100000"
-                  value={formData.vaporResistance || ''}
+                  id={`${uid}-vapor`}
+                value={formData.vaporResistance || ''}
                   onChange={(e) => handleInputChange('vaporResistance', parseFloat(e.target.value))}
-                  className={`flex-1 px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 ${
-                    errors.vaporResistance ? 'border-red-500' : 'border-gray-300'
+                  className={`flex-1 px-4 py-2 border bg-background rounded-md focus:ring-2 focus:ring-ring ${
+                    errors.vaporResistance ? 'border-destructive' : 'border-input'
                   }`}
                   placeholder="1"
                 />
-                <span className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-600">
+                <span className="px-4 py-2 bg-muted border border-input rounded-md text-muted-foreground">
                   μ-value
                 </span>
               </div>
-              {errors.vaporResistance && <p className="text-red-600 text-sm mt-1">{errors.vaporResistance}</p>}
+              {errors.vaporResistance && <p className="text-destructive text-sm mt-1">{errors.vaporResistance}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-cost`} className="mb-1">
                 Cost per mm Thickness
-              </label>
+              </Label>
               <div className="flex gap-2">
                 <input
                   type="number"
                   step="0.01"
                   min="0"
-                  value={formData.cost || ''}
+                  id={`${uid}-cost`}
+                value={formData.cost || ''}
                   onChange={(e) => handleInputChange('cost', parseFloat(e.target.value))}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 px-4 py-2 border border-input bg-background rounded-md focus:ring-2 focus:ring-ring"
                   placeholder="0.3"
                 />
-                <span className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-600">
+                <span className="px-4 py-2 bg-muted border border-input rounded-md text-muted-foreground">
                   $/mm
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-costmin`} className="mb-1">
                 Cost per Square Meter
-              </label>
+              </Label>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
-                    value={formData.costPerSqM?.min || ''}
+                    id={`${uid}-costmin`}
+                value={formData.costPerSqM?.min || ''}
                     onChange={(e) => handleCostChange('min', parseFloat(e.target.value) || 0)}
-                    className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 ${
-                      errors.costMin ? 'border-red-500' : 'border-gray-300'
+                    className={`w-full px-4 py-2 border bg-background rounded-md focus:ring-2 focus:ring-ring ${
+                      errors.costMin ? 'border-destructive' : 'border-input'
                     }`}
                     placeholder="Min"
+                    aria-label="Minimum cost per square meter"
                   />
-                  {errors.costMin && <p className="text-red-600 text-sm mt-1">{errors.costMin}</p>}
+                  {errors.costMin && <p className="text-destructive text-sm mt-1">{errors.costMin}</p>}
                 </div>
                 <div>
                   <input
@@ -294,54 +301,57 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
                     min="0"
                     value={formData.costPerSqM?.max || ''}
                     onChange={(e) => handleCostChange('max', parseFloat(e.target.value) || 0)}
-                    className={`w-full px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 ${
-                      errors.costMax ? 'border-red-500' : 'border-gray-300'
+                    className={`w-full px-4 py-2 border bg-background rounded-md focus:ring-2 focus:ring-ring ${
+                      errors.costMax ? 'border-destructive' : 'border-input'
                     }`}
                     placeholder="Max"
+                    aria-label="Maximum cost per square meter"
                   />
-                  {errors.costMax && <p className="text-red-600 text-sm mt-1">{errors.costMax}</p>}
+                  {errors.costMax && <p className="text-destructive text-sm mt-1">{errors.costMax}</p>}
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-thickness`} className="mb-1">
                 Thickness (optional)
-              </label>
+              </Label>
               <div className="flex gap-2">
                 <input
                   type="number"
                   step="0.1"
                   min="0"
-                  value={formData.thickness || ''}
+                  id={`${uid}-thickness`}
+                value={formData.thickness || ''}
                   onChange={(e) => handleInputChange('thickness', parseFloat(e.target.value) || undefined)}
-                  className={`flex-1 px-4 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 ${
-                    errors.thickness ? 'border-red-500' : 'border-gray-300'
+                  className={`flex-1 px-4 py-2 border bg-background rounded-md focus:ring-2 focus:ring-ring ${
+                    errors.thickness ? 'border-destructive' : 'border-input'
                   }`}
                   placeholder="100"
                 />
-                <span className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-600">
+                <span className="px-4 py-2 bg-muted border border-input rounded-md text-muted-foreground">
                   mm
                 </span>
               </div>
-              {errors.thickness && <p className="text-red-600 text-sm mt-1">{errors.thickness}</p>}
+              {errors.thickness && <p className="text-destructive text-sm mt-1">{errors.thickness}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <Label htmlFor={`${uid}-density`} className="mb-1">
                 Density (optional)
-              </label>
+              </Label>
               <div className="flex gap-2">
                 <input
                   type="number"
                   step="0.1"
                   min="0"
-                  value={formData.density || ''}
+                  id={`${uid}-density`}
+                value={formData.density || ''}
                   onChange={(e) => handleInputChange('density', parseFloat(e.target.value) || undefined)}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 px-4 py-2 border border-input bg-background rounded-md focus:ring-2 focus:ring-ring"
                   placeholder="100"
                 />
-                <span className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-600">
+                <span className="px-4 py-2 bg-muted border border-input rounded-md text-muted-foreground">
                   kg/m³
                 </span>
               </div>
@@ -353,30 +363,22 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
                   type="checkbox"
                   checked={formData.isInsulation || false}
                   onChange={(e) => handleInputChange('isInsulation', e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-primary border-input rounded focus:ring-ring focus:ring-2"
                 />
-                <span className="text-sm font-medium text-gray-700">
+                <span className="text-sm font-medium text-foreground">
                   This material provides insulation
                 </span>
               </label>
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
-            >
+          <div className="flex gap-3 justify-end pt-4 border-t border-border">
+            <Button type="button" variant="outline" onClick={onCancel}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? 'Saving...' : material ? 'Update Material' : 'Add Material'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

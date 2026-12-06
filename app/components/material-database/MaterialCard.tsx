@@ -1,6 +1,9 @@
 'use client';
 
+import { Pencil, Trash2 } from 'lucide-react';
 import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterials';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface MaterialCardProps {
   material: ExtendedMaterial;
@@ -30,32 +33,32 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
   return (
     <div
       className={`border-2 rounded-lg p-4 transition-all ${
-        selected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+        selected ? 'border-primary bg-primary/5' : 'border-border hover:border-muted-foreground/40'
       }`}
     >
       <div className="flex items-start gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={selected}
-          onChange={onSelect}
-          className="mt-1 w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+          onCheckedChange={onSelect}
+          aria-label={`Select ${material.name}`}
+          className="mt-1"
         />
 
         <div className="flex-1 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-xl" title={typeInfo?.label}>
+                <span className="text-xl" title={typeInfo?.label} aria-hidden="true">
                   {typeInfo?.icon}
                 </span>
-                <h3 className="font-semibold text-gray-900">{material.name}</h3>
+                <h3 className="font-semibold">{material.name}</h3>
               </div>
               {material.description && (
-                <p className="text-sm text-gray-600 mt-1 line-clamp-2">{material.description}</p>
+                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{material.description}</p>
               )}
             </div>
             <div
-              className="w-8 h-8 rounded-full border-2 border-gray-200"
+              className="w-8 h-8 rounded-full border-2 border-border"
               style={{ backgroundColor: material.color }}
               title={`Color: ${material.color}`}
             />
@@ -63,7 +66,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
 
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <span className="text-gray-500 block">Conductivity:</span>
+              <span className="text-muted-foreground block">Conductivity:</span>
               <span className="font-medium">{material.conductivity.toFixed(3)} W/mK</span>
               <span
                 className={`inline-block ml-2 px-2 py-0.5 rounded text-xs ${getConductivityColor(
@@ -74,7 +77,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
               </span>
             </div>
             <div>
-              <span className="text-gray-500 block">Vapor Resistance:</span>
+              <span className="text-muted-foreground block">Vapor Resistance:</span>
               <span className="font-medium">
                 {material.vaporResistance >= 1000
                   ? `${(material.vaporResistance / 1000).toFixed(1)}k`
@@ -83,7 +86,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
             </div>
             {material.costPerSqM && (
               <div>
-                <span className="text-gray-500 block">Cost:</span>
+                <span className="text-muted-foreground block">Cost:</span>
                 <span className="font-medium">
                   ${material.costPerSqM.min}
                   {material.costPerSqM.max && material.costPerSqM.max !== material.costPerSqM.min
@@ -95,7 +98,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
             )}
             {material.thickness && (
               <div>
-                <span className="text-gray-500 block">Thickness:</span>
+                <span className="text-muted-foreground block">Thickness:</span>
                 <span className="font-medium">{material.thickness} mm</span>
               </div>
             )}
@@ -108,31 +111,26 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
               </span>
             )}
             {material.density && (
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-muted text-foreground">
                 {material.density} kg/m³
               </span>
             )}
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-gray-200">
-            <button
-              onClick={onEdit}
-              className="flex-1 px-3 py-1.5 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 flex items-center justify-center gap-1"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-              </svg>
+          <div className="flex gap-2 pt-2 border-t border-border">
+            <Button size="sm" className="flex-1" onClick={onEdit} aria-label={`Edit ${material.name}`}>
+              <Pencil className="h-4 w-4" />
               Edit
-            </button>
-            <button
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
               onClick={onDelete}
-              className="px-3 py-1.5 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 flex items-center justify-center gap-1"
+              aria-label={`Delete ${material.name}`}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+              <Trash2 className="h-4 w-4" />
               Delete
-            </button>
+            </Button>
           </div>
         </div>
       </div>

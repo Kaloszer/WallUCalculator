@@ -119,7 +119,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
               id="dateFormat"
               className="w-full px-3 py-2 border rounded-md"
               value={config.dateFormat}
-              onChange={(e) => setConfig({ ...config, dateFormat: e.target.value as any })}
+              onChange={(e) => setConfig({ ...config, dateFormat: e.target.value as ReportConfig['dateFormat'] })}
             >
               <option value="yyyy-MM-dd">2024-03-28 (ISO)</option>
               <option value="MM/dd/yyyy">03/28/2024 (US)</option>

@@ -1,79 +1,68 @@
 "use client"
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { Geometry, Base, Subtraction } from '@react-three/csg';
-import { useSmoothScroll } from '../utils/smoothScroll';
 import * as THREE from 'three';
 import { WallComponent, ExampleWall, exampleWalls, StudWallConfig } from './calculator/types';
 import { getComponentColor } from './calculator/utils/visualizationHelpers';
 
-export interface ExplodedWallViewProps {
-  onNavigate?: () => void;
-}
+export type ExplodedWallViewProps = Record<string, never>;
+
+type Ref<T> = { current: T };
 
 // Extracted WallLayer component to properly use hooks
 function WallLayer({
   component,
   layerPosition,
   explodedOffset,
-  isCompressing,
-  startTime,
+  compressRef,
   index,
-  studWallConfig,
-  onCompressionComplete,
-  totalLayers
+  studWallConfig
 }: {
   component: WallComponent;
   layerPosition: number;
   explodedOffset: number;
-  isCompressing: boolean;
-  startTime: number;
+  compressRef: Ref<boolean>;
   index: number;
   studWallConfig?: StudWallConfig;
-  onCompressionComplete: () => void;
-  totalLayers: number;
 }) {
-  const yRef = useRef(layerPosition + explodedOffset);
-  const isMovingRef = useRef(false);
+  const [initialY] = useState(layerPosition + explodedOffset);
+  const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
-  const targetY = isCompressing ? layerPosition : layerPosition + explodedOffset;
+  const wasCompressingRef = useRef(false);
+  const changedAtRef = useRef(0);
 
   const isBarrier = component.material.toLowerCase().includes('barrier') ||
     component.material.toLowerCase().includes('break');
   const visualThickness = component.thickness / 1000;
   const shouldRenderStuds = component.hasStuds && studWallConfig && studWallConfig.type !== 'none';
 
-  useFrame(() => {
-    // Add delay for cascading effect during compression
-    if (isCompressing && Date.now() - startTime < index * 100) {
+  useFrame(({ clock }) => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const compressing = compressRef.current;
+    if (compressing !== wasCompressingRef.current) {
+      wasCompressingRef.current = compressing;
+      changedAtRef.current = clock.elapsedTime;
+    }
+
+    // Stagger layers when compressing
+    if (compressing && clock.elapsedTime - changedAtRef.current < index * 0.1) {
       return;
     }
 
-    const ease = 0.08;
-    const diff = targetY - yRef.current;
-    const delta = diff * ease;
-
-    // Check if we're still moving significantly
-    if (Math.abs(diff) > 0.001) {
-      yRef.current += delta;
-      isMovingRef.current = true;
-    } else if (isMovingRef.current) {
-      // Snap to final position when movement is very small
-      yRef.current = targetY;
-      isMovingRef.current = false;
-
-      // If this is the last layer and we've finished compressing, trigger completion
-      if (isCompressing && index === totalLayers - 1) {
-        onCompressionComplete();
-      }
-    }
+    const targetY = compressing ? layerPosition : layerPosition + explodedOffset;
+    const diff = targetY - group.position.y;
+    group.position.y = Math.abs(diff) > 0.001 ? group.position.y + diff * 0.08 : targetY;
   });
 
   return (
     <group key={component.id}>
-      <group position-y={yRef.current}>
+      <group ref={groupRef} position-y={initialY}>
         {shouldRenderStuds ? (
           <mesh ref={meshRef} castShadow receiveShadow>
             <Geometry>
@@ -114,44 +103,27 @@ function WallLayer({
 function AnimatedWallMesh({
   components,
   studWallConfig,
-  mouseRotation,
-  isCompressing,
-  onCompressionComplete
+  mouseRef,
+  compressRef
 }: {
   components: WallComponent[],
   studWallConfig?: StudWallConfig,
-  mouseRotation: { x: number, y: number },
-  isCompressing: boolean,
-  onCompressionComplete: () => void
+  mouseRef: Ref<{ x: number, y: number }>,
+  compressRef: Ref<boolean>
 }) {
   const rootRef = useRef<THREE.Group>(null);
-  const startTimeRef = useRef(0);
-  const targetRotation = useRef([0.2, 0.3, 0]);
 
-  useEffect(() => {
-    if (isCompressing) {
-      startTimeRef.current = Date.now();
-    }
-  }, [isCompressing]);
-
-  // Update target rotation based on mouse position
-  useEffect(() => {
-    targetRotation.current = [
-      0.2 + mouseRotation.y * Math.PI / 4,
-      0.3 + mouseRotation.x * Math.PI / 4,
-      0
-    ];
-  }, [mouseRotation.x, mouseRotation.y]);
-
-  // Smoothly interpolate rotation in animation frame
+  // Smoothly interpolate rotation toward the mouse-driven target
   useFrame(() => {
-    if (!rootRef.current) return;
+    const root = rootRef.current;
+    if (!root) return;
 
-    // Smoother animation with easing
     const easing = 0.08;
-    rootRef.current.rotation.x += (targetRotation.current[0] - rootRef.current.rotation.x) * easing;
-    rootRef.current.rotation.y += (targetRotation.current[1] - rootRef.current.rotation.y) * easing;
-    rootRef.current.rotation.z += (targetRotation.current[2] - rootRef.current.rotation.z) * easing;
+    const targetX = 0.2 + mouseRef.current.y * Math.PI / 4;
+    const targetY = 0.3 + mouseRef.current.x * Math.PI / 4;
+    root.rotation.x += (targetX - root.rotation.x) * easing;
+    root.rotation.y += (targetY - root.rotation.y) * easing;
+    root.rotation.z += (0 - root.rotation.z) * easing;
   });
 
   // Calculate the total thickness and center position
@@ -180,12 +152,9 @@ function AnimatedWallMesh({
             component={component}
             layerPosition={layerPosition}
             explodedOffset={explodedOffset}
-            isCompressing={isCompressing}
-            startTime={startTimeRef.current}
+            compressRef={compressRef}
             index={index}
             studWallConfig={studWallConfig}
-            onCompressionComplete={onCompressionComplete}
-            totalLayers={components.length}
           />
         );
       })}
@@ -193,21 +162,21 @@ function AnimatedWallMesh({
   );
 }
 
-export default function ExplodedWallViewClient({ onNavigate }: ExplodedWallViewProps) {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+export default function ExplodedWallViewClient() {
+  const mouseRef = useRef({ x: 0, y: 0 });
+  const compressRef = useRef(false);
   const [selectedWall] = useState<ExampleWall>(() => {
     const randomIndex = Math.floor(Math.random() * exampleWalls.length);
     return exampleWalls[randomIndex];
   });
-  const [isCompressing, setIsCompressing] = useState(false);
-  const smoothScroll = useSmoothScroll();
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       // Convert mouse position to range -1 to 1
-      const x = ((e.clientX / window.innerWidth) * 2 - 1) * 0.7;
-      const y = (-(e.clientY / window.innerHeight) * 2 + 1) * 0.7;
-      setMousePosition({ x, y });
+      mouseRef.current = {
+        x: ((e.clientX / window.innerWidth) * 2 - 1) * 0.7,
+        y: (-(e.clientY / window.innerHeight) * 2 + 1) * 0.7
+      };
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -216,24 +185,31 @@ export default function ExplodedWallViewClient({ onNavigate }: ExplodedWallViewP
     };
   }, []);
 
-  const handleCompressionComplete = () => {
-    if (onNavigate) {
-      onNavigate();
-    }
-    smoothScroll('/calculator');
-  };
+  const components = useMemo<WallComponent[]>(
+    () => selectedWall.components.map((comp, index) => ({ ...comp, id: index })),
+    [selectedWall]
+  );
 
-  const handleClick = () => {
-    setIsCompressing(true);
-  };
+  const studWallConfig = useMemo<StudWallConfig | undefined>(
+    () => selectedWall.studWallType !== 'none' ? {
+      type: selectedWall.studWallType,
+      studWidth: 45,
+      studDepth: selectedWall.iJoistDepth || 150,
+      studSpacing: selectedWall.studWallType === 'i-joist' ? 600 : 400,
+      studConductivity: selectedWall.studWallType === 'i-joist' ? 0.13 : 0.12,
+      studArea: selectedWall.studWallType === 'i-joist' ? 0.1 : 0.15
+    } : undefined,
+    [selectedWall]
+  );
 
-  const components: WallComponent[] = selectedWall.components.map((comp, index) => ({
-    ...comp,
-    id: index
-  }));
+  // Purely decorative: never blocks navigation, skipped for reduced motion
+  const setCompress = (value: boolean) => {
+    if (value && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    compressRef.current = value;
+  };
 
   return (
-    <div className="relative w-full" style={{ height: '60vh' }}>
+    <div className="relative mt-6 h-[46vh] min-h-72 w-full max-w-5xl sm:h-[52vh]">
       <Canvas camera={{ position: [3, 2, 3], fov: 45 }} shadows>
         <ambientLight intensity={0.6} />
         <pointLight
@@ -249,17 +225,9 @@ export default function ExplodedWallViewClient({ onNavigate }: ExplodedWallViewP
         />
         <AnimatedWallMesh
           components={components}
-          studWallConfig={selectedWall.studWallType !== 'none' ? {
-            type: selectedWall.studWallType,
-            studWidth: 45,
-            studDepth: selectedWall.iJoistDepth || 150,
-            studSpacing: selectedWall.studWallType === 'i-joist' ? 600 : 400,
-            studConductivity: selectedWall.studWallType === 'i-joist' ? 0.13 : 0.12,
-            studArea: selectedWall.studWallType === 'i-joist' ? 0.1 : 0.15
-          } : undefined}
-          mouseRotation={mousePosition}
-          isCompressing={isCompressing}
-          onCompressionComplete={handleCompressionComplete}
+          studWallConfig={studWallConfig}
+          mouseRef={mouseRef}
+          compressRef={compressRef}
         />
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
@@ -271,12 +239,17 @@ export default function ExplodedWallViewClient({ onNavigate }: ExplodedWallViewP
         </mesh>
         <OrbitControls enabled={false} />
       </Canvas>
-      <button
-        onClick={handleClick}
-        className="absolute bottom-8 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-linear-to-r from-blue-600 to-sky-500 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 font-semibold"
+      <Link
+        href="/calculator"
+        onPointerEnter={() => setCompress(true)}
+        onPointerLeave={() => setCompress(false)}
+        onPointerDown={() => setCompress(true)}
+        onFocus={() => setCompress(true)}
+        onBlur={() => setCompress(false)}
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg transition-all duration-200 hover:shadow-xl hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         Go to Calculator
-      </button>
+      </Link>
     </div>
   );
 }

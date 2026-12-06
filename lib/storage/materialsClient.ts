@@ -10,6 +10,8 @@ import { ExtendedMaterial, defaultMaterials } from '@/lib/constants/defaultMater
 import { validateMaterial } from '@/lib/calculations/materials';
 
 const STORAGE_KEY = 'wallu_materials_db';
+/** Fired on window whenever the material database changes */
+export const MATERIALS_CHANGED_EVENT = 'wallu:materials-changed';
 
 /** Load all materials, seeding from defaults on first use. */
 export function loadMaterials(): ExtendedMaterial[] {
@@ -19,7 +21,12 @@ export function loadMaterials(): ExtendedMaterial[] {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultMaterials));
       return [...defaultMaterials];
     }
-    return JSON.parse(stored) as ExtendedMaterial[];
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [...defaultMaterials];
+    return parsed.filter(
+      (m): m is ExtendedMaterial =>
+        !!m && typeof m.name === 'string' && typeof m.conductivity === 'number' && m.conductivity > 0
+    );
   } catch {
     return [...defaultMaterials];
   }

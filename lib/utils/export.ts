@@ -8,7 +8,8 @@
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { WallComponent, StudWallConfig, ThermalPerformance } from '../types/domain';
-import { generatePDFReport, downloadPDFReport, ReportData, ReportConfig } from './reporting';
+import { calculateLayerResistances } from '../calculations/rValue';
+import { downloadPDFReport, ReportData, ReportConfig } from './reporting';
 
 /**
  * Export format types
@@ -57,7 +58,7 @@ export interface ExportData {
     dewPoint?: number;
   };
   /** Additional custom data */
-  custom?: Record<string, any>;
+  custom?: Record<string, unknown>;
 }
 
 /**
@@ -109,7 +110,7 @@ function exportAsCSV(data: ExportData, filename: string): void {
   const headers = ['Material', 'Thickness (mm)', 'Conductivity (W/mK)', 'R-Value (m²K/W)', 'Has Studs', 'Insulation'];
 
   const rows = data.components.map((comp, index) => {
-    const rValue = comp.conductivity > 0 ? (comp.thickness / 1000) / comp.conductivity : 0;
+    const rValue = calculateLayerResistances(data.components, data.studWallConfig)[index] ?? 0;
     return [
       comp.material,
       comp.thickness.toFixed(1),
@@ -141,7 +142,7 @@ function exportAsExcel(data: ExportData, filename: string): void {
     'Material': comp.material,
     'Thickness (mm)': comp.thickness,
     'Conductivity (W/mK)': comp.conductivity,
-    'R-Value (m²K/W)': comp.conductivity > 0 ? (comp.thickness / 1000) / comp.conductivity : 0,
+    'R-Value (m²K/W)': calculateLayerResistances(data.components, data.studWallConfig)[index] ?? 0,
     'Has Studs': comp.hasStuds ? 'Yes' : 'No',
     'Insulation': comp.isInsulation ? 'Yes' : 'No'
   }));
@@ -227,7 +228,7 @@ export async function importFromJSON(file: File): Promise<ExportData> {
         const content = e.target?.result as string;
         const data = JSON.parse(content);
         resolve(data as ExportData);
-      } catch (error) {
+      } catch {
         reject(new Error('Failed to parse JSON file'));
       }
     };
@@ -255,7 +256,7 @@ export function createExportData(
   studWallConfig: StudWallConfig | undefined,
   performance: ThermalPerformance,
   environmental?: { insideTemp: number; outsideTemp: number; dewPoint: number },
-  custom?: Record<string, any>
+  custom?: Record<string, unknown>
 ): ExportData {
   return {
     components,
@@ -277,7 +278,7 @@ export function createExportData(
  * @param data - Data to validate
  * @returns Whether data is valid
  */
-export function validateExportData(data: any): data is ExportData {
+export function validateExportData(data: any): data is ExportData { // eslint-disable-line @typescript-eslint/no-explicit-any
   return (
     data &&
     Array.isArray(data.components) &&
