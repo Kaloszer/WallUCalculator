@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Search, Building2, Check } from 'lucide-react';
-import { getAllAssemblies } from '@/lib/storage/assemblyStorage';
+import { Save, Search, Building2, Check } from 'lucide-react';
+import { getAllAssemblies, saveAssembly } from '@/lib/storage/assemblyStorage';
+import { calculateThermalPerformance } from '@/lib/calculations/cost';
+import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
 
 interface AssemblySelectorProps {
   selectedIds: string[];
@@ -17,9 +19,11 @@ interface AssemblySelectorProps {
 export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySelectorProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterFavorite, setFilterFavorite] = useState(false);
+  const [allAssemblies, setAllAssemblies] = useState(() => getAllAssemblies());
+  const { components, results, region } = useWallCalculator();
 
   const assemblies = useMemo(() => {
-    let filtered = getAllAssemblies();
+    let filtered = allAssemblies;
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -34,34 +38,45 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
     }
 
     return filtered;
-  }, [searchTerm, filterFavorite]);
+  }, [allAssemblies, searchTerm, filterFavorite]);
+
+  const nothingSaved = allAssemblies.length === 0;
+
+  const saveCurrent = () => {
+    if (!results.hasLayers) return;
+    const performance = calculateThermalPerformance(components, results.totalR, region ?? 'US');
+    const saved = saveAssembly(`U = ${results.uValue.toFixed(3)} wall`, components, results.studWallConfig, performance);
+    if (saved) setAllAssemblies(getAllAssemblies());
+  };
 
   const canSelect = selectedIds.length < 4;
   const isSelected = (id: string) => selectedIds.includes(id);
 
   return (
     <div className="space-y-4">
-      {/* Search and Filter */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search assemblies..."
-            aria-label="Search assemblies"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
+      {/* Search and Filter, hidden when there is nothing to search */}
+      {!nothingSaved && (
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search assemblies..."
+              aria-label="Search assemblies"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Button
+            variant={filterFavorite ? 'default' : 'outline'}
+            aria-pressed={filterFavorite}
+            onClick={() => setFilterFavorite(!filterFavorite)}
+            className="w-full sm:w-auto"
+          >
+            Favorites Only
+          </Button>
         </div>
-        <Button
-          variant={filterFavorite ? 'default' : 'outline'}
-          aria-pressed={filterFavorite}
-          onClick={() => setFilterFavorite(!filterFavorite)}
-          className="w-full sm:w-auto"
-        >
-          Favorites Only
-        </Button>
-      </div>
+      )}
 
       {/* Selection Count */}
       <div className="flex items-center justify-between text-sm">
@@ -82,9 +97,22 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
               <div>
                 <h3 className="font-semibold">No assemblies found</h3>
                 <p className="text-sm text-muted-foreground">
-                  {searchTerm ? 'Try a different search term' : 'Save an assembly from the Assembly tab to compare it here.'}
+                  {nothingSaved
+                    ? 'Save the wall you are working on and it will show up here.'
+                    : 'Try a different search term.'}
                 </p>
               </div>
+              {nothingSaved && (
+                <>
+                  <Button onClick={saveCurrent} disabled={!results.hasLayers}>
+                    <Save className="h-4 w-4" />
+                    Save current assembly
+                  </Button>
+                  {!results.hasLayers && (
+                    <p className="text-xs text-muted-foreground">Add layers in the Assembly tab first.</p>
+                  )}
+                </>
+              )}
             </div>
           </Card>
         ) : (

@@ -25,3 +25,12 @@ DONE task 4: 7a7be08 mobile overflow, theme colours and chart theming sweep
 DONE task 4: da75273 tab row left-aligned when it overflows, assembly plural fixed
 ALL DONE
 
+
+## Round 2 (plan/improvements-plan.md)
+
+DONE task 1: cac9a27 house page metadata and a canvas-sized loading skeleton
+DONE task 2: 388db51 delete confirms replaced with alert dialogs
+DONE task 3: 47175b6 PCF shadow map instead of the removed PCFSoft
+NOTE task 3: the "THREE.Clock: This module has been deprecated" warning comes from @react-three/fiber internals (it constructs a THREE.Clock), so it cannot be removed without a dependency change; left as is.
+DONE task 4: 2d4a248 Compare empty state gets a save action and hides the search controls
+ALL DONE
