@@ -34,3 +34,5 @@ DONE task 3: 47175b6 PCF shadow map instead of the removed PCFSoft
 NOTE task 3: the "THREE.Clock: This module has been deprecated" warning comes from @react-three/fiber internals (it constructs a THREE.Clock), so it cannot be removed without a dependency change; left as is.
 DONE task 4: 2d4a248 Compare empty state gets a save action and hides the search controls
 ALL DONE
+
+## Round 3 (plan/polish-plan.md)
