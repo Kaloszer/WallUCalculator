@@ -6,6 +6,16 @@ import { Download, Plus, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExtendedMaterial } from '@/lib/constants/defaultMaterials';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   loadMaterials as loadMaterialsFromStore,
   saveMaterial,
   deleteMaterialById,
@@ -24,6 +34,7 @@ export default function MaterialDatabase() {
   const [selectedMaterial, setSelectedMaterial] = useState<ExtendedMaterial | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const notificationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -81,9 +92,7 @@ export default function MaterialDatabase() {
     setIsFormOpen(true);
   };
 
-  const handleDelete = (id: string, skipConfirm = false) => {
-    if (!skipConfirm && !confirm('Are you sure you want to delete this material?')) return;
-
+  const removeMaterial = (id: string) => {
     try {
       if (!deleteMaterialById(id)) throw new Error('Material not found');
 
@@ -92,6 +101,15 @@ export default function MaterialDatabase() {
     } catch (err) {
       showNotification('error', err instanceof Error ? err.message : 'Failed to delete material');
     }
+  };
+
+  const handleDelete = (id: string, skipConfirm = false) => {
+    if (skipConfirm) {
+      removeMaterial(id);
+      return;
+    }
+    const name = materials.find((m) => m.id === id)?.name ?? 'This material';
+    setPendingDelete({ id, name });
   };
 
   const handleSave = async (material: MaterialFormData) => {
@@ -211,6 +229,34 @@ export default function MaterialDatabase() {
           onCancel={() => setIsFormOpen(false)}
         />
       )}
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete material?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.name} will be removed from the material database. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (pendingDelete) removeMaterial(pendingDelete.id);
+                setPendingDelete(null);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

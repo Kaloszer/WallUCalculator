@@ -5,6 +5,16 @@ import { PackageOpen } from 'lucide-react';
 import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterials';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import MaterialCard from './MaterialCard';
 
 interface MaterialListProps {
@@ -17,6 +27,7 @@ interface MaterialListProps {
 
 export default function MaterialList({ materials, onEdit, onDelete, onExport }: MaterialListProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const handleSelectAll = () => {
     if (selectedIds.size === materials.length) {
@@ -44,14 +55,15 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
 
   const handleDeleteSelected = () => {
     if (selectedIds.size === 0) return;
+    setConfirmDelete(true);
+  };
 
-    const count = selectedIds.size;
-    if (!confirm(`Are you sure you want to delete ${count} selected material${count > 1 ? 's' : ''}?`)) return;
-
+  const deleteSelected = () => {
     for (const id of selectedIds) {
       onDelete(id, true);
     }
     setSelectedIds(new Set());
+    setConfirmDelete(false);
   };
 
   if (materials.length === 0) {
@@ -73,6 +85,8 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
     acc[material.type].push(material);
     return acc;
   }, {} as Record<string, ExtendedMaterial[]>);
+
+  const selectedNames = materials.filter((m) => selectedIds.has(m.id)).map((m) => m.name);
 
   return (
     <div className="space-y-4">
@@ -126,6 +140,26 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
           </div>
         );
       })}
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {selectedIds.size === 1 ? 'Delete material?' : `Delete ${selectedIds.size} materials?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedNames.length > 0 ? selectedNames.join(', ') : 'The selected materials'} will be
+              removed from the material database. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={deleteSelected}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
