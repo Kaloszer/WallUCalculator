@@ -8,3 +8,19 @@ DONE task 2: 423b880 fixes from review
 DONE task 3: cba07b0 landing exploded wall rebuilt: opaque layers, studs by spacing, shared geometry helpers, sphere framing
 DONE task 3: f8e0ba4 fixes from review
 
+## Sweep
+
+- Header, all pages: nav plus icon buttons needed about 376 px at 360 px and the page scrolled sideways. Tightened gaps and padding on small screens, 32 px icon buttons on mobile, and the nav scrolls inside itself as a fallback.
+- Calculator tab bar: the 592 px tab list could push the page wide at 375 px. The scroll wrapper is now min-w-0 max-w-full and the list is shrink-0, so it scrolls only inside its own container.
+- Compliance tab: the climate zone select was a fixed 288 px (w-72), wider than the card at 360 px. It is w-full below sm now.
+- Compliance tab: card borders and pass/fail values used light-only green and red. Added dark variants and let the check rows wrap.
+- Compare tab: the radar and bar charts used hard-coded colours and Chart.js defaults. They now use useChartTheme for axes, grid, ticks and legends.
+- Compare tab: the view header and chart heading rows could not wrap. Added flex-wrap.
+- Climate tab: the degree day cards were light-only blue and orange. They now use theme tokens with dark variants.
+- Materials tab: the selected bar, quick sort row and header actions could not wrap at 375 px. Added flex-wrap.
+- Materials tab: conductivity and insulation badges were light-only. Added dark variants.
+- House page: zoom always moved toward the house centre. Added zoomToCursor to its OrbitControls, keeping the min/max distance limits.
+
+DONE task 4: 7a7be08 mobile overflow, theme colours and chart theming sweep
+ALL DONE
+
