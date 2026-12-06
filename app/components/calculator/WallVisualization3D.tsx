@@ -1,8 +1,7 @@
 "use client"
 
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
-import { Geometry, Base, Subtraction } from '@react-three/csg'
+import { Bounds, ContactShadows, Html, OrbitControls } from '@react-three/drei'
 import type { WallComponent, StudWallConfig } from "@/lib/types/domain"
 import type { HygrothermalProfile } from "@/lib/calculations/hygrothermal";
 import * as THREE from "three";
@@ -14,134 +13,177 @@ interface WallVisualization3DProps {
   profile?: HygrothermalProfile;
 }
 
-function Studs({ config }: { config: StudWallConfig }) {
-  const studDepth = config.studDepth / 1000;
-  const studWidth = config.studWidth / 1000;
-  const woodColor = "#8B4513";
-  const lightWoodColor = "#DEB887";
+/** Panel size in metres. Wall thickness runs along x, width along z, height along y. */
+const PANEL_WIDTH = 1.2;
+const PANEL_HEIGHT = 1.0;
+/** Membranes are 1 mm or less, draw them at 6 mm so they stay visible. */
+const MIN_DRAWN_THICKNESS = 0.006;
+/** Fixed flange depth of an I-joist, in metres. */
+const IJOIST_FLANGE = 0.045;
 
-  const studPositions = [-0.5, 0, 0.5];
+const WOOD_COLOR = "#8B4513";
+const WEB_COLOR = "#DEB887";
 
-  const studs = studPositions.map((xPosition, i) => {
-    if (config.type === 'i-joist') {
-      const flangeWidth = 0.045;
-      const halfStudDepth = studDepth / 2;
-
-      return (
-        <group key={i}>
-          <mesh position={[xPosition, 0, -halfStudDepth + (flangeWidth / 2)]}>
-            <boxGeometry args={[studWidth, 1, flangeWidth]} />
-            <meshStandardMaterial color={woodColor} />
-          </mesh>
-          <mesh position={[xPosition, 0, halfStudDepth - (flangeWidth / 2)]}>
-            <boxGeometry args={[studWidth, 1, flangeWidth]} />
-            <meshStandardMaterial color={woodColor} />
-          </mesh>
-          <mesh position={[xPosition, 0, 0]}>
-            <boxGeometry args={[studWidth, 1, (studDepth - (2 * flangeWidth))]} />
-            <meshStandardMaterial color={lightWoodColor} />
-          </mesh>
-        </group>
-      );
-    } else {
-      return (
-        <mesh key={i} position={[xPosition, 0, 0]}>
-          <boxGeometry args={[studWidth, 1, studDepth]} />
-          <meshStandardMaterial color={woodColor} />
-        </mesh>
-      );
-    }
-  });
-
-  return <>{studs}</>;
+interface DrawnLayer {
+  component: WallComponent;
+  /** Thickness actually drawn, in metres (after the minimum) */
+  thickness: number;
+  /** Centre of the layer on the x axis */
+  x: number;
 }
 
-function StudVoids({ config }: { config: StudWallConfig }) {
-  const studDepth = config.studDepth / 1000;
-  const studWidth = config.studWidth / 1000;
-  const studPositions = [-0.5, 0, 0.5];
+/** Thickness a component gets in the drawing: 0 when it is not shown, at least 6 mm otherwise. */
+function drawnThickness(component: WallComponent): number {
+  if (!(component.thickness > 0) || !component.material) return 0;
+  return Math.max(component.thickness / 1000, MIN_DRAWN_THICKNESS);
+}
 
-  return studPositions.map((xPosition, i) => {
-    if (config.type === 'i-joist') {
-      return (
-        <group key={i} position={[xPosition, 0, 0]}>
-          <Subtraction>
-            <boxGeometry args={[studWidth, 1, studDepth]} />
-          </Subtraction>
-        </group>
-      );
+/** Map a real depth from the inside surface (mm) onto the drawn wall (m). */
+function mapToDrawn(xMm: number, components: WallComponent[]): number {
+  const x = xMm / 1000;
+  let real = 0;
+  let drawn = 0;
+  for (const component of components) {
+    const t = component.thickness / 1000;
+    if (!(t > 0)) continue;
+    const d = drawnThickness(component);
+    if (x <= real + t + 1e-9) {
+      const f = Math.min(1, Math.max(0, (x - real) / t));
+      return drawn + f * d;
     }
+    real += t;
+    drawn += d;
+  }
+  return drawn;
+}
 
+function layout(components: WallComponent[]): { layers: DrawnLayer[]; total: number } {
+  const total = components.reduce((sum, c) => sum + drawnThickness(c), 0);
+  let start = 0;
+  const layers = components.map((component) => {
+    const thickness = drawnThickness(component);
+    const layer = { component, thickness, x: total / 2 - start - thickness / 2 };
+    start += thickness;
+    return layer;
+  });
+  return { layers, total };
+}
+
+/** Stud centres across the panel, from the spacing, keeping every stud fully inside. */
+function studPositions(config: StudWallConfig): number[] {
+  const spacing = config.studSpacing / 1000;
+  const studWidth = Math.min(config.studWidth / 1000, PANEL_WIDTH);
+  const maxOffset = PANEL_WIDTH / 2 - studWidth / 2;
+  if (!(spacing > 0) || maxOffset <= 0) return [0];
+  const count = Math.floor(maxOffset / spacing + 1e-9);
+  const positions: number[] = [];
+  for (let i = -count; i <= count; i++) positions.push(i * spacing);
+  return positions;
+}
+
+/** Gaps between the studs, as z centre and width, so studs and insulation never overlap. */
+function insulationSegments(positions: number[], studWidth: number): { z: number; width: number }[] {
+  const segments: { z: number; width: number }[] = [];
+  let cursor = -PANEL_WIDTH / 2;
+  for (const position of [...positions].sort((a, b) => a - b)) {
+    const left = position - studWidth / 2;
+    const right = position + studWidth / 2;
+    if (left - cursor > 1e-6) segments.push({ z: (cursor + left) / 2, width: left - cursor });
+    cursor = Math.max(cursor, right);
+  }
+  if (PANEL_WIDTH / 2 - cursor > 1e-6) {
+    segments.push({ z: (cursor + PANEL_WIDTH / 2) / 2, width: PANEL_WIDTH / 2 - cursor });
+  }
+  return segments;
+}
+
+function Stud({ config, x, z, thickness }: { config: StudWallConfig; x: number; z: number; thickness: number }) {
+  const studWidth = Math.min(config.studWidth / 1000, PANEL_WIDTH);
+
+  if (config.type === 'i-joist') {
+    const flange = Math.min(IJOIST_FLANGE, thickness / 2);
+    const web = thickness - 2 * flange;
     return (
-      <Subtraction key={i} position={[xPosition, 0, 0]}>
-        <boxGeometry args={[studWidth, 1, studDepth]} />
-      </Subtraction>
+      <group>
+        <mesh position={[x + thickness / 2 - flange / 2, 0, z]}>
+          <boxGeometry args={[flange, PANEL_HEIGHT, studWidth]} />
+          <meshStandardMaterial color={WOOD_COLOR} roughness={0.8} metalness={0.05} />
+        </mesh>
+        <mesh position={[x - thickness / 2 + flange / 2, 0, z]}>
+          <boxGeometry args={[flange, PANEL_HEIGHT, studWidth]} />
+          <meshStandardMaterial color={WOOD_COLOR} roughness={0.8} metalness={0.05} />
+        </mesh>
+        {web > 0 && (
+          <mesh position={[x, 0, z]}>
+            <boxGeometry args={[web, PANEL_HEIGHT, studWidth]} />
+            <meshStandardMaterial color={WEB_COLOR} roughness={0.8} metalness={0.05} />
+          </mesh>
+        )}
+      </group>
     );
-  });
-}
-
-function WallMesh({ components, studWallConfig }: { components: WallComponent[], studWallConfig?: StudWallConfig }) {
-  const totalThickness = components.reduce((sum, comp) => sum + comp.thickness, 0)
-  // Distance of each layer start from the wall centre, inside first
-  const starts = components.map((_, i) => -totalThickness / 2000 + components.slice(0, i).reduce((sum, c) => sum + c.thickness, 0) / 1000)
+  }
 
   return (
-    <>
-      {components.map((component, index) => {
-        if (!(component.thickness > 0) || !component.material) return null;
+    <mesh position={[x, 0, z]}>
+      <boxGeometry args={[thickness, PANEL_HEIGHT, studWidth]} />
+      <meshStandardMaterial color={WOOD_COLOR} roughness={0.8} metalness={0.05} />
+    </mesh>
+  );
+}
 
-        const isBarrier = component.material.toLowerCase().includes('barrier') ||
-          component.material.toLowerCase().includes('break');
-        const visualThickness = component.thickness / 1000;
+/** A stud layer: insulation boxes between the studs, studs flush with both faces. */
+function StuddedLayer({ component, config, x, thickness }: { component: WallComponent; config: StudWallConfig; x: number; thickness: number }) {
+  const color = getComponentColor(component.material);
+  const positions = studPositions(config);
+  const studWidth = Math.min(config.studWidth / 1000, PANEL_WIDTH);
+  const segments = insulationSegments(positions, studWidth);
 
-        const position = starts[index] + (component.thickness / 1000) / 2
+  return (
+    <group>
+      {segments.map((segment, i) => (
+        <mesh key={`cavity-${i}`} position={[x, 0, segment.z]}>
+          <boxGeometry args={[thickness, PANEL_HEIGHT, segment.width]} />
+          <meshStandardMaterial color={color} roughness={0.9} metalness={0.02} />
+        </mesh>
+      ))}
+      {positions.map((z, i) => (
+        <Stud key={`stud-${i}`} config={config} x={x} z={z} thickness={thickness} />
+      ))}
+    </group>
+  );
+}
 
-        const shouldRenderStuds = component.hasStuds &&
-          studWallConfig &&
-          studWallConfig.type !== 'none';
+function Layer({ layer, studWallConfig }: { layer: DrawnLayer; studWallConfig?: StudWallConfig }) {
+  const { component, thickness, x } = layer;
 
-        const result = (
-          <group key={component.id} rotation={[0, Math.PI / 2, 0]}>
-            {shouldRenderStuds ? (
-              <mesh position={[0, 0, -position]}>
-                <Geometry>
-                  <Base>
-                    <boxGeometry args={[1, 1, visualThickness]} />
-                    <meshStandardMaterial
-                      color={getComponentColor(component.material)}
-                      transparent={component.isInsulation || isBarrier}
-                      opacity={isBarrier ? 0.9 : (component.isInsulation ? 0.7 : 1)}
-                      roughness={isBarrier ? 0.4 : 0.8}
-                      metalness={isBarrier ? 0.6 : 0.1}
-                    />
-                  </Base>
-                  <StudVoids config={studWallConfig} />
-                </Geometry>
-              </mesh>
-            ) : (
-              <mesh position={[0, 0, -position]}>
-                <boxGeometry args={[1, 1, visualThickness]} />
-                <meshStandardMaterial
-                  color={getComponentColor(component.material)}
-                  transparent={component.isInsulation || isBarrier}
-                  opacity={isBarrier ? 0.9 : (component.isInsulation ? 0.7 : 1)}
-                  roughness={isBarrier ? 0.4 : 0.8}
-                  metalness={isBarrier ? 0.6 : 0.1}
-                />
-              </mesh>
-            )}
-            {shouldRenderStuds && studWallConfig && (
-              <group position={[0, 0, -position]}>
-                <Studs config={studWallConfig} />
-              </group>
-            )}
-          </group>
-        )
+  if (component.hasStuds && studWallConfig && studWallConfig.type !== 'none') {
+    return <StuddedLayer component={component} config={studWallConfig} x={x} thickness={thickness} />;
+  }
 
-        return result;
-      })}
-    </>
-  )
+  const material = component.material.toLowerCase();
+  const isBarrier = material.includes('barrier') || material.includes('break');
+
+  return (
+    <mesh position={[x, 0, 0]}>
+      <boxGeometry args={[thickness, PANEL_HEIGHT, PANEL_WIDTH]} />
+      <meshStandardMaterial
+        color={getComponentColor(component.material)}
+        roughness={isBarrier ? 0.4 : 0.85}
+        metalness={isBarrier ? 0.2 : 0.05}
+      />
+    </mesh>
+  );
+}
+
+/** Face label placed in the scene so it follows the wall when it is rotated. */
+function FaceLabel({ x, z, text }: { x: number; z: number; text: string }) {
+  return (
+    <Html position={[x, PANEL_HEIGHT / 2 - 0.02, z]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+      <span className="whitespace-nowrap rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground">
+        {text}
+      </span>
+    </Html>
+  );
 }
 
 export function WallVisualization3D({ components, studWallConfig, profile }: WallVisualization3DProps) {
@@ -154,30 +196,46 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
     );
   }
 
-  const totalThicknessMeters = visible.reduce((sum, c) => sum + c.thickness, 0) / 1000;
-  const centerOffset = totalThicknessMeters / 2;
-  const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => p.x / 1000);
+  const { layers, total } = layout(visible);
+  const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => total / 2 - mapToDrawn(p.x, components));
 
   return (
     <div className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
-      <Canvas camera={{ position: [0.9, 0.6, 1.1], fov: 45 }}>
-        <hemisphereLight args={["#ffffff", "#9aa5b1", 0.9]} />
-        <directionalLight position={[3, 4, 2]} intensity={1.4} />
-        <WallMesh components={visible} studWallConfig={studWallConfig} />
-        {planes.map((x, i) => (
-          <mesh key={i} position={[centerOffset - x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <planeGeometry args={[1.08, 1.08]} />
-            <meshBasicMaterial color="#ef4444" opacity={0.35} transparent side={THREE.DoubleSide} depthWrite={false} />
-          </mesh>
-        ))}
-        <OrbitControls maxAzimuthAngle={Math.PI / 3} minAzimuthAngle={-Math.PI / 3} enablePan={false} minDistance={0.8} maxDistance={4} />
+      <Canvas camera={{ position: [1.4, 0.9, 1.8], fov: 45 }} dpr={[1, 2]}>
+        <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
+        <ambientLight intensity={0.35} />
+        <directionalLight position={[3, 4, 2]} intensity={1.6} />
+        <directionalLight position={[-3, 2, -2]} intensity={0.8} />
+        <Bounds fit clip observe margin={1.2}>
+          {layers.map((layer) => (
+            <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
+          ))}
+          {planes.map((x, i) => (
+            <mesh key={`plane-${i}`} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <planeGeometry args={[PANEL_WIDTH + 0.06, PANEL_HEIGHT + 0.06]} />
+              <meshBasicMaterial
+                color="#ef4444"
+                opacity={0.3}
+                transparent
+                side={THREE.DoubleSide}
+                depthWrite={false}
+                depthTest={false}
+              />
+            </mesh>
+          ))}
+          <FaceLabel x={total / 2 + 0.02} z={-0.42} text="INSIDE" />
+          <FaceLabel x={-total / 2 - 0.02} z={0.42} text="OUTSIDE" />
+        </Bounds>
+        <ContactShadows position={[0, -PANEL_HEIGHT / 2 - 0.02, 0]} opacity={0.4} scale={4} blur={2.2} far={1.2} resolution={512} />
+        <OrbitControls
+          makeDefault
+          enablePan={false}
+          minDistance={0.4}
+          maxDistance={8}
+          minPolarAngle={0.15}
+          maxPolarAngle={Math.PI - 0.15}
+        />
       </Canvas>
-      <span className="pointer-events-none absolute left-3 top-3 rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground">
-        OUTSIDE
-      </span>
-      <span className="pointer-events-none absolute right-3 top-3 rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground">
-        INSIDE
-      </span>
     </div>
   )
 }
