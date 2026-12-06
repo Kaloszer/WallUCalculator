@@ -3,4 +3,5 @@
 DONE task 1: 77dcaba 3D wall view reworked: Bounds framing, studs by spacing and flush with their layer, opaque layers with a 6 mm minimum, in-scene face labels, contact shadows
 DONE task 1: 5bbf90b fixes from review
 DONE task 1: 2421ce3 sphere framing
+DONE task 2: cf49747 house view rebuilt: closed corners, fitted roof, opaque layers, stepped cutaway with legend, sphere camera, themed scene and slider
 
