@@ -132,3 +132,22 @@ export function calculateRValueContributions(
     return (componentR / totalR) * 100;
   });
 }
+
+/** Surface resistances for horizontal heat flow (ISO 6946), m²K/W */
+export const RSI = 0.13;
+export const RSE = 0.04;
+
+/**
+ * Per-layer thermal resistances, guarded so blank layers (no material or zero
+ * thickness) count as 0 instead of producing NaN/Infinity.
+ */
+export function calculateLayerResistances(
+  components: Array<WallComponent | Omit<WallComponent, 'id'>>,
+  studWallConfig?: StudWallConfig
+): number[] {
+  return components.map((comp) => {
+    if (!(comp.thickness > 0) || !(comp.conductivity > 0)) return 0;
+    const r = calculateComponentRValue(comp, comp.hasStuds ? studWallConfig : undefined);
+    return Number.isFinite(r) ? r : 0;
+  });
+}
