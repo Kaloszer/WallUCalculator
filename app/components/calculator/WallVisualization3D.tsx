@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Bounds, ContactShadows, Edges, OrbitControls, useBounds } from '@react-three/drei'
+import { ContactShadows, Edges, OrbitControls } from '@react-three/drei'
 import type { WallComponent, StudWallConfig } from "@/lib/types/domain"
 import type { HygrothermalProfile } from "@/lib/calculations/hygrothermal";
 import * as THREE from "three";
@@ -178,17 +178,49 @@ function Layer({ layer, studWallConfig }: { layer: DrawnLayer; studWallConfig?: 
   );
 }
 
-/** Refit the camera whenever the wall or the canvas size changes. */
-function FitToView({ signature }: { signature: string }) {
-  const bounds = useBounds();
-  const width = useThree((state) => state.size.width);
-  const height = useThree((state) => state.size.height);
+interface OrbitControlsLike {
+  target: THREE.Vector3;
+  update: () => void;
+}
+
+/**
+ * Frame the wall by its bounding sphere, which looks the same from every orbit
+ * angle, so the fit holds while the wall is rotated.
+ */
+function FrameWall({ radius }: { radius: number }) {
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
+  const controls = useThree((state) => state.controls);
+
+  const distance = useMemo(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || !size.width || !size.height) return 0;
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (size.width / size.height));
+    const fov = Math.min(vFov, hFov);
+    return (radius * 1.15) / Math.sin(fov / 2);
+  }, [radius, camera, size.width, size.height]);
 
   useEffect(() => {
-    bounds.refresh().clip().fit();
-  }, [bounds, signature, width, height]);
+    if (!distance) return;
+    camera.position.set(1.4, 0.9, 1.8).normalize().multiplyScalar(distance);
+    camera.lookAt(0, 0, 0);
+    if (controls) {
+      const orbit = controls as unknown as OrbitControlsLike;
+      orbit.target.set(0, 0, 0);
+      orbit.update();
+    }
+  }, [distance, camera, controls]);
 
-  return null;
+  return (
+    <OrbitControls
+      makeDefault
+      enablePan={false}
+      minDistance={distance * 0.6}
+      maxDistance={distance ? distance * 3 : Infinity}
+      minPolarAngle={0.15}
+      maxPolarAngle={Math.PI - 0.15}
+    />
+  );
 }
 
 /**
@@ -249,7 +281,7 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
 
   const { layers, total } = layout(visible);
   const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => total / 2 - mapToDrawn(p.x, components));
-  const signature = layers.map((l) => `${l.component.id}:${l.thickness.toFixed(4)}`).join('|');
+  const radius = 0.5 * Math.sqrt(PANEL_WIDTH ** 2 + PANEL_HEIGHT ** 2 + total ** 2);
 
   return (
     <div className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
@@ -258,37 +290,27 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
         <ambientLight intensity={0.35} />
         <directionalLight position={[3, 4, 2]} intensity={1.6} />
         <directionalLight position={[-3, 2, -2]} intensity={0.8} />
-        <Bounds margin={1.2}>
-          <FitToView signature={signature} />
-          {layers.map((layer) => (
-            <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
-          ))}
-          {planes.map((x, i) => (
-            <mesh key={`plane-${i}`} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <planeGeometry args={[PANEL_WIDTH + 0.06, PANEL_HEIGHT + 0.06]} />
-              <meshBasicMaterial
-                color="#ef4444"
-                opacity={0.5}
-                transparent
-                side={THREE.DoubleSide}
-                depthWrite={false}
-                polygonOffset
-                polygonOffsetFactor={-1}
-                polygonOffsetUnits={-1}
-              />
-              <Edges color="#ef4444" />
-            </mesh>
-          ))}
-        </Bounds>
+        <FrameWall radius={radius} />
+        {layers.map((layer) => (
+          <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
+        ))}
+        {planes.map((x, i) => (
+          <mesh key={`plane-${i}`} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[PANEL_WIDTH + 0.06, PANEL_HEIGHT + 0.06]} />
+            <meshBasicMaterial
+              color="#ef4444"
+              opacity={0.5}
+              transparent
+              side={THREE.DoubleSide}
+              depthWrite={false}
+              polygonOffset
+              polygonOffsetFactor={-1}
+              polygonOffsetUnits={-1}
+            />
+            <Edges color="#ef4444" />
+          </mesh>
+        ))}
         <ContactShadows position={[0, -PANEL_HEIGHT / 2 - 0.02, 0]} opacity={0.4} scale={4} blur={2.2} far={1.2} resolution={512} />
-        <OrbitControls
-          makeDefault
-          enablePan={false}
-          minDistance={0.4}
-          maxDistance={8}
-          minPolarAngle={0.15}
-          maxPolarAngle={Math.PI - 0.15}
-        />
         <FaceLabelTracker
           insideRef={insideRef}
           outsideRef={outsideRef}
