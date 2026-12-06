@@ -42,4 +42,5 @@ NOTE task 1: no browser is attached to this session, so the exports could not be
 DONE task 2: 3c0865d material form uses the shared dialog
 DONE task 3: e54e8c7 sentence case for labels in the comparison, materials, climate, compliance and reporting tabs
 DONE task 4: c4b3e39 accessible names for the 3D canvases and an orbit hint under the wall and house views
+DONE task 4 follow-up: 4033291 format labels, mobile grid and typed filename for exports
 ALL DONE
