@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Search, Building2, Check } from 'lucide-react';
-import { SavedWallAssembly } from '@/lib/types/domain';
 import { getAllAssemblies } from '@/lib/storage/assemblyStorage';
 
 interface AssemblySelectorProps {
@@ -48,6 +47,7 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search assemblies..."
+            aria-label="Search assemblies"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -55,6 +55,7 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
         </div>
         <Button
           variant={filterFavorite ? 'default' : 'outline'}
+          aria-pressed={filterFavorite}
           onClick={() => setFilterFavorite(!filterFavorite)}
           className="w-full sm:w-auto"
         >
@@ -81,7 +82,7 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
               <div>
                 <h3 className="font-semibold">No assemblies found</h3>
                 <p className="text-sm text-muted-foreground">
-                  {searchTerm ? 'Try a different search term' : 'Create your first assembly to get started'}
+                  {searchTerm ? 'Try a different search term' : 'Save an assembly from the Assembly tab to compare it here.'}
                 </p>
               </div>
             </div>
@@ -103,6 +104,8 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
                   checked={isSelected(assembly.id)}
                   disabled={!canSelect && !isSelected(assembly.id)}
                   className="mt-1"
+                  aria-label={`Select ${assembly.name}`}
+                  onClick={(e) => e.stopPropagation()}
                   onCheckedChange={() =>
                     canSelect || isSelected(assembly.id) ? onAssemblySelect(assembly.id) : undefined
                   }

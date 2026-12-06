@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,34 +15,22 @@ import {
   ComparisonResult
 } from '@/lib/calculations/comparison';
 import { getAllAssemblies } from '@/lib/storage/assemblyStorage';
-import { CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import { CheckCircle, XCircle } from 'lucide-react';
 
 export default function ComparisonView() {
   const [selectedAssemblyIds, setSelectedAssemblyIds] = useState<string[]>([]);
-  const [assemblies, setAssemblies] = useState<WallAssembly[]>([]);
-  const [comparison, setComparison] = useState<ComparisonResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // Load selected assemblies
-  useEffect(() => {
-    if (selectedAssemblyIds.length >= 2 && selectedAssemblyIds.length <= 4) {
-      loadAssembliesForComparison();
-    } else {
-      setAssemblies([]);
-      setComparison(null);
-    }
-  }, [selectedAssemblyIds]);
+  // Derive the comparison synchronously from the selection
+  const { assemblies, comparison, error } = useMemo<{
+    assemblies: WallAssembly[];
+    comparison: ComparisonResult | null;
+    error: string | null;
+  }>(() => {
+    const none = { assemblies: [], comparison: null, error: null };
+    if (selectedAssemblyIds.length < 2 || selectedAssemblyIds.length > 4) return none;
 
-  const loadAssembliesForComparison = useCallback(async () => {
     try {
-      setLoading(true);
-      setError(null);
-
-      // Load all assemblies from storage
       const allAssemblies = getAllAssemblies();
-
-      // Filter to get only selected assemblies
       const loadedAssemblies: WallAssembly[] = selectedAssemblyIds
         .map(id => {
           const saved = allAssemblies.find(a => a.id === id);
@@ -70,28 +58,26 @@ export default function ComparisonView() {
         throw new Error('Could not load enough valid assemblies for comparison');
       }
 
-      setAssemblies(loadedAssemblies);
-
-      // Perform comparison
       validateAssemblies(loadedAssemblies);
-      const result = compareAssemblies(loadedAssemblies);
-      setComparison(result);
+      return {
+        assemblies: loadedAssemblies,
+        comparison: compareAssemblies(loadedAssemblies),
+        error: null,
+      };
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load assemblies');
-      setComparison(null);
-    } finally {
-      setLoading(false);
+      return {
+        ...none,
+        error: err instanceof Error ? err.message : 'Failed to load assemblies',
+      };
     }
   }, [selectedAssemblyIds]);
 
   const handleAssemblySelect = (assemblyId: string) => {
-    if (selectedAssemblyIds.includes(assemblyId)) {
-      // Deselect
-      setSelectedAssemblyIds(prev => prev.filter(id => id !== assemblyId));
-    } else if (selectedAssemblyIds.length < 4) {
-      // Select (max 4)
-      setSelectedAssemblyIds(prev => [...prev, assemblyId]);
-    }
+    setSelectedAssemblyIds(prev => {
+      if (prev.includes(assemblyId)) return prev.filter(id => id !== assemblyId);
+      if (prev.length >= 4) return prev;
+      return [...prev, assemblyId];
+    });
   };
 
   const handleClearSelection = () => {
@@ -149,18 +135,7 @@ export default function ComparisonView() {
         </Card>
       )}
 
-      {loading && (
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <RefreshCw className="h-5 w-5 animate-spin" />
-              <p>Loading comparison...</p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {comparison && !loading && (
+      {comparison && (
         <>
           {(() => {
             const recommended = getRecommendedAssembly();

@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, AlertTriangle, RefreshCw, Shield, FileCheck, XCircle, MapPin } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Shield, FileCheck, XCircle } from 'lucide-react';
 import {
   WallComponent,
   StudWallConfig,
@@ -14,7 +13,6 @@ import {
 import {
   BuildingCodeStandard,
   ClimateZone as BuildingCodeClimateZone,
-  DEFAULT_BUILDING_CODE,
   DEFAULT_CLIMATE_ZONE,
 } from '@/lib/data/buildingCodes';
 import { checkMultipleCompliance } from '@/lib/calculations/compliance';
@@ -120,48 +118,34 @@ function convertToDisplayResult(result: ComplianceResultData) {
   };
 }
 
+const CODES_TO_CHECK: BuildingCodeStandard[] = ['ASHRAE_90_1', 'IECC_2021', 'ISO_6946'];
+
 export function ComplianceDashboard({
   components = [],
   studWallConfig,
   climateZone = DEFAULT_CLIMATE_ZONE,
 }: ComplianceDashboardProps) {
-  const [results, setResults] = useState<ReturnType<typeof convertToDisplayResult>[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [selectedStandard, setSelectedStandard] = useState<BuildingCodeStandard | null>(null);
-  const [hasRun, setHasRun] = useState(false);
 
-  const codesToCheck: BuildingCodeStandard[] = ['ASHRAE_90_1', 'IECC_2021', 'ISO_6946'];
-
-  const runComplianceCheck = useCallback(async () => {
-    if (components.length === 0) {
-      setError('Add wall components before running compliance check');
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
+  const { results, error } = useMemo<{
+    results: ReturnType<typeof convertToDisplayResult>[];
+    error: string | null;
+  }>(() => {
+    if (components.length === 0) return { results: [], error: null };
     try {
       const data = checkMultipleCompliance(
         components,
         studWallConfig,
-        codesToCheck,
+        CODES_TO_CHECK,
         climateZone as unknown as BuildingCodeClimateZone,
         'opaque_walls'
       ) as unknown as ComplianceResultData[];
-
-      const convertedResults = data.map(convertToDisplayResult);
-      setResults(convertedResults);
-      setHasRun(true);
-
-      // Auto-select first result only if nothing selected yet
-      setSelectedStandard(prev => prev ?? (convertedResults[0]?.standard || null));
+      return { results: data.map(convertToDisplayResult), error: null };
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to run compliance check');
-      setResults([]);
-    } finally {
-      setLoading(false);
+      return {
+        results: [],
+        error: err instanceof Error ? err.message : 'Failed to run compliance check',
+      };
     }
   }, [components, studWallConfig, climateZone]);
 
@@ -174,19 +158,6 @@ export function ComplianceDashboard({
 
   const selectedResult = results.find((r) => r.standard === selectedStandard) || results[0];
 
-  if (loading) {
-    return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground">
-            <RefreshCw className="h-5 w-5 animate-spin" />
-            <p>Running compliance checks...</p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   if (error) {
     return (
       <Card className="border-destructive">
@@ -195,18 +166,12 @@ export function ComplianceDashboard({
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
-          <div className="mt-4 flex justify-center">
-            <Button onClick={runComplianceCheck} variant="outline">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Retry
-            </Button>
-          </div>
         </CardContent>
       </Card>
     );
   }
 
-  if (!hasRun || results.length === 0) {
+  if (results.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -219,29 +184,12 @@ export function ComplianceDashboard({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
+          <div className="flex flex-col items-center justify-center py-8 text-center space-y-2">
             <FileCheck className="h-12 w-12 text-muted-foreground" />
-            <div className="space-y-2">
-              <p className="text-muted-foreground">
-                No compliance checks have been run yet.
-              </p>
-              {components.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Add wall components first to enable compliance checking.
-                </p>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Climate Zone: {climateZone} ({['Very Hot', 'Hot', 'Mixed-Humid', 'Mixed', 'Cool', 'Cold', 'Very Cold', 'Subarctic'][climateZone - 1]})
-                </p>
-              )}
-            </div>
-            <Button
-              onClick={runComplianceCheck}
-              disabled={components.length === 0}
-            >
-              <Shield className="h-4 w-4 mr-2" />
-              Run Compliance Check
-            </Button>
+            <p className="text-muted-foreground">No layers in the assembly yet.</p>
+            <p className="text-sm text-muted-foreground">
+              Add wall layers in the Assembly tab and compliance results will appear here automatically.
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -283,6 +231,7 @@ export function ComplianceDashboard({
             <div className="flex flex-wrap gap-2">
               {results.map((result) => (
                 <button
+                  type="button"
                   key={result.standard}
                   onClick={() => setSelectedStandard(result.standard)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors bg-muted hover:bg-muted/80 ${
@@ -360,12 +309,12 @@ export function ComplianceDashboard({
             </div>
 
             {selectedResult.violations.length > 0 && (
-              <div className="mt-4 p-4 rounded-lg bg-red-50 border border-red-200">
+              <div className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
                 <div className="flex items-center gap-2 mb-2">
                   <AlertTriangle className="h-4 w-4 text-red-600" />
-                  <p className="font-medium text-red-900">Violations Detected</p>
+                  <p className="font-medium text-destructive">Violations Detected</p>
                 </div>
-                <ul className="text-sm text-red-800 space-y-1 list-disc list-inside">
+                <ul className="text-sm text-destructive space-y-1 list-disc list-inside">
                   {selectedResult.violations.map((v, i) => (
                     <li key={i}>
                       {v.description}
@@ -377,9 +326,9 @@ export function ComplianceDashboard({
             )}
 
             {selectedResult.recommendation && (
-              <div className="mt-4 p-4 rounded-lg bg-blue-50 border border-blue-200">
-                <p className="font-medium text-blue-900 mb-1">Recommendations</p>
-                <p className="text-sm text-blue-800">{selectedResult.recommendation}</p>
+              <div className="mt-4 p-4 rounded-lg bg-muted border">
+                <p className="font-medium text-foreground mb-1">Recommendations</p>
+                <p className="text-sm text-muted-foreground">{selectedResult.recommendation}</p>
               </div>
             )}
 
@@ -407,14 +356,6 @@ export function ComplianceDashboard({
           </CardContent>
         </Card>
       )}
-
-      {/* Run Check Button */}
-      <div className="flex justify-end">
-        <Button onClick={runComplianceCheck} variant="outline">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Re-run Compliance Check
-        </Button>
-      </div>
     </div>
   );
 }

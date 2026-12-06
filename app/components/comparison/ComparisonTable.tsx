@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { AssemblyMetrics } from '@/lib/calculations/comparison';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 
 interface ComparisonTableProps {
   assemblies: AssemblyMetrics[];
@@ -20,17 +20,13 @@ export function ComparisonTable({
   cheapestIndex,
   recommendedIndex
 }: ComparisonTableProps) {
-  const getIndicator = (currentIndex: number, bestIndex: number, lowerIsBetter: boolean = false) => {
-    if (currentIndex === bestIndex) {
-      return (
-        <Badge variant="default" className="gap-1">
-          <TrendingUp className="h-3 w-3" />
-          Best
-        </Badge>
-      );
-    }
-    return <Minus className="h-3 w-3 text-muted-foreground" />;
-  };
+  const getIndicator = (currentIndex: number, bestIndex: number) =>
+    currentIndex === bestIndex ? (
+      <Badge variant="default" className="gap-1 ml-2">
+        <TrendingUp className="h-3 w-3" />
+        Best
+      </Badge>
+    ) : null;
 
   const calculatePercentageDiff = (value: number, baseline: number) => {
     if (baseline === 0) return 0;
@@ -81,6 +77,7 @@ export function ComparisonTable({
                 <div className="space-y-1">
                   <div className="font-mono text-sm">
                     {assembly.rValue.toFixed(3)} m²K/W
+                    {getIndicator(index, bestPerformingIndex)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {index > 0 &&
@@ -88,7 +85,7 @@ export function ComparisonTable({
                         const diff = calculatePercentageDiff(assembly.rValue, baselineRValue);
                         const formatted = diff.toFixed(1);
                         const isPositive = diff > 0;
-                        const className = isPositive ? 'text-green-600' : 'text-red-600';
+                        const className = isPositive ? 'text-green-600 dark:text-green-400' : 'text-destructive';
                         const prefix = isPositive ? '+' : '';
                         return (
                           <span className={className}>
@@ -103,14 +100,15 @@ export function ComparisonTable({
                 <div className="space-y-1">
                   <div className="font-mono text-sm">
                     {assembly.uValue.toFixed(3)} W/m²K
+                    {getIndicator(index, bestPerformingIndex)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {index > 0 && (
                       <>
                         {calculatePercentageDiff(assembly.uValue, baselineUValue) < 0 ? (
-                          <span className="text-green-600">-</span>
+                          <span className="text-green-600 dark:text-green-400">-</span>
                         ) : (
-                          <span className="text-red-600">+</span>
+                          <span className="text-destructive">+</span>
                         )}
                         {Math.abs(calculatePercentageDiff(assembly.uValue, baselineUValue)).toFixed(1)}%
                       </>
@@ -122,14 +120,15 @@ export function ComparisonTable({
                 <div className="space-y-1">
                   <div className="font-mono text-sm">
                     ${assembly.cost.toFixed(2)}/m²
+                    {getIndicator(index, cheapestIndex)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {index > 0 && (
                       <>
                         {calculatePercentageDiff(assembly.cost, baselineCost) < 0 ? (
-                          <span className="text-green-600">-</span>
+                          <span className="text-green-600 dark:text-green-400">-</span>
                         ) : (
-                          <span className="text-red-600">+</span>
+                          <span className="text-destructive">+</span>
                         )}
                         {Math.abs(calculatePercentageDiff(assembly.cost, baselineCost)).toFixed(1)}%
                       </>
@@ -141,14 +140,15 @@ export function ComparisonTable({
                 <div className="space-y-1">
                   <div className="font-mono text-sm">
                     {assembly.thickness} mm
+                    {getIndicator(index, thinnestIndex)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {index > 0 && (
                       <>
                         {calculatePercentageDiff(assembly.thickness, baselineThickness) < 0 ? (
-                          <span className="text-green-600">-</span>
+                          <span className="text-green-600 dark:text-green-400">-</span>
                         ) : (
-                          <span className="text-red-600">+</span>
+                          <span className="text-destructive">+</span>
                         )}
                         {Math.abs(calculatePercentageDiff(assembly.thickness, baselineThickness)).toFixed(1)}%
                       </>
@@ -160,14 +160,15 @@ export function ComparisonTable({
                 <div className="space-y-1">
                   <div className="font-mono text-sm">
                     {(assembly.costEffectiveness * 1000).toFixed(2)}
+                    {getIndicator(index, mostEfficientIndex)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {index > 0 && (
                       <>
                         {calculatePercentageDiff(assembly.costEffectiveness, baselineEfficiency) > 0 ? (
-                          <span className="text-green-600">+</span>
+                          <span className="text-green-600 dark:text-green-400">+</span>
                         ) : (
-                          <span className="text-red-600">-</span>
+                          <span className="text-destructive">-</span>
                         )}
                         {calculatePercentageDiff(assembly.costEffectiveness, baselineEfficiency).toFixed(1)}%
                       </>
