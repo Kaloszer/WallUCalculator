@@ -118,7 +118,7 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span className="font-medium">Quick Sort:</span>
         {(['name', 'conductivity', 'cost'] as const).map((key) => (
           <Button

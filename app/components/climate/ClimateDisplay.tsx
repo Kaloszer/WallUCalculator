@@ -173,26 +173,26 @@ export function ClimateDisplay({
               Degree Days
             </h3>
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <Snowflake className="h-4 w-4 text-blue-600" />
-                  <span className="text-sm font-medium text-blue-900">Heating</span>
+                  <Snowflake className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                  <span className="text-sm font-medium text-sky-900 dark:text-sky-200">Heating</span>
                 </div>
-                <div className="text-2xl font-bold text-blue-700">
+                <div className="text-2xl font-bold text-sky-700 dark:text-sky-300">
                   {climateData.hdd18.toLocaleString()}
                 </div>
-                <div className="text-xs text-blue-600 mt-1">HDD Base 18°C</div>
+                <div className="text-xs text-sky-600 dark:text-sky-400 mt-1">HDD Base 18°C</div>
               </div>
 
-              <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+              <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <Sun className="h-4 w-4 text-orange-600" />
-                  <span className="text-sm font-medium text-orange-900">Cooling</span>
+                  <Sun className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                  <span className="text-sm font-medium text-orange-900 dark:text-orange-200">Cooling</span>
                 </div>
-                <div className="text-2xl font-bold text-orange-700">
+                <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">
                   {climateData.cdd18.toLocaleString()}
                 </div>
-                <div className="text-xs text-orange-600 mt-1">CDD Base 18°C</div>
+                <div className="text-xs text-orange-600 dark:text-orange-400 mt-1">CDD Base 18°C</div>
               </div>
             </div>
           </div>

@@ -85,6 +85,7 @@ function FrameHouse({ radius, centreY, background }: { radius: number; centreY: 
       <OrbitControls
         makeDefault
         enablePan={false}
+        zoomToCursor
         minDistance={distance ? distance * 0.25 : 1}
         maxDistance={distance ? distance * 2.5 : 60}
         minPolarAngle={0.15}
