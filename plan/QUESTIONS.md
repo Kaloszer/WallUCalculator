@@ -40,3 +40,4 @@ ALL DONE
 DONE task 1: 5f34772 export libraries loaded on demand, xlsx and jspdf are separate chunks
 NOTE task 1: no browser is attached to this session, so the exports could not be clicked in the browser. Verified instead with a production build (xlsx and jspdf are separate on-demand chunks not referenced by the calculator page) and a headless run of both libraries that produced a valid 4 KB PDF and 15 KB workbook.
 DONE task 2: 3c0865d material form uses the shared dialog
+DONE task 3: e54e8c7 sentence case for labels in the comparison, materials, climate, compliance and reporting tabs
