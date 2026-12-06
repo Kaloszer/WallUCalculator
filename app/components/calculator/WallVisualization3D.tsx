@@ -3,18 +3,15 @@
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Geometry, Base, Subtraction } from '@react-three/csg'
-import { WallComponent, StudWallConfig } from "./types"
-import { findDewPointPosition } from "@/app/components/calculator/components/TemperatureGradient";
+import type { WallComponent, StudWallConfig } from "@/lib/types/domain"
+import type { HygrothermalProfile } from "@/lib/calculations/hygrothermal";
 import * as THREE from "three";
 import { getComponentColor } from "./utils/visualizationHelpers";
 
 interface WallVisualization3DProps {
   components: WallComponent[];
   studWallConfig?: StudWallConfig;
-  insideTemp: number;
-  outsideTemp: number;
-  dewPoint: number;
-  scale?: number;
+  profile?: HygrothermalProfile;
 }
 
 function Studs({ config }: { config: StudWallConfig }) {
@@ -85,27 +82,19 @@ function StudVoids({ config }: { config: StudWallConfig }) {
 
 function WallMesh({ components, studWallConfig }: { components: WallComponent[], studWallConfig?: StudWallConfig }) {
   const totalThickness = components.reduce((sum, comp) => sum + comp.thickness, 0)
-  let currentPosition = -totalThickness / 2000
+  // Distance of each layer start from the wall centre, inside first
+  const starts = components.map((_, i) => -totalThickness / 2000 + components.slice(0, i).reduce((sum, c) => sum + c.thickness, 0) / 1000)
 
   return (
     <>
-      {components.map((component) => {
-        if (!component.thickness || !component.material) {
-          return (
-            <group key={component.id}>
-              <mesh>
-                <boxGeometry args={[0.1, 0.1, 0.1]} />
-                <meshBasicMaterial color="red" />
-              </mesh>
-            </group>
-          );
-        }
+      {components.map((component, index) => {
+        if (!(component.thickness > 0) || !component.material) return null;
 
         const isBarrier = component.material.toLowerCase().includes('barrier') ||
           component.material.toLowerCase().includes('break');
         const visualThickness = component.thickness / 1000;
 
-        const position = currentPosition + (component.thickness / 1000) / 2
+        const position = starts[index] + (component.thickness / 1000) / 2
 
         const shouldRenderStuds = component.hasStuds &&
           studWallConfig &&
@@ -149,84 +138,46 @@ function WallMesh({ components, studWallConfig }: { components: WallComponent[],
           </group>
         )
 
-        currentPosition += component.thickness / 1000;
         return result;
       })}
     </>
   )
 }
 
-export function WallVisualization3D(props: WallVisualization3DProps) {
-  const { components, studWallConfig, insideTemp, outsideTemp, dewPoint, scale = 1 } = props;
-
-  if (components.length === 0) {
-    return null;
+export function WallVisualization3D({ components, studWallConfig, profile }: WallVisualization3DProps) {
+  const visible = components.filter((c) => c.thickness > 0 && c.material);
+  if (visible.length === 0) {
+    return (
+      <div className="flex h-96 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+        Add layers in the Assembly tab to see them in 3D.
+      </div>
+    );
   }
 
-  const validatedConfig = studWallConfig && studWallConfig.type !== undefined
-    ? studWallConfig
-    : undefined;
-
-  let dewPointPosition;
-  try {
-    dewPointPosition = findDewPointPosition(components, insideTemp, outsideTemp, dewPoint);
-  } catch (error) {
-    console.error(error);
-    dewPointPosition = null;
-  }
-
-  const totalThicknessMeters = components.reduce((sum, comp) => sum + comp.thickness, 0) / 1000;
+  const totalThicknessMeters = visible.reduce((sum, c) => sum + c.thickness, 0) / 1000;
   const centerOffset = totalThicknessMeters / 2;
-  const showDewPoint = dewPointPosition !== null;
-  const correctedDewPoint = centerOffset - (showDewPoint && dewPointPosition !== null ? dewPointPosition : centerOffset);
+  const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => p.x / 1000);
 
   return (
-    <div className="relative">
-      <h2 className="text-xl font-semibold mb-2">3D Wall View</h2>
-      <div className="border rounded p-4" style={{ height: `${scale * 400}px` }}>
-        <div style={{ position: 'relative', height: '100%' }}>
-          <Canvas camera={{ position: [0.5, 0.5, 1] }}>
-            <ambientLight intensity={0.8} />
-            <pointLight position={[10, 10, 10]} intensity={1.5} />
-            <WallMesh
-              components={components}
-              studWallConfig={validatedConfig}
-            />
-            {showDewPoint && (
-              <mesh
-                position={[correctedDewPoint, 0, 0]}
-                rotation={[0, Math.PI / 2, 0]}
-              >
-                <planeGeometry args={[1.1, 1.1]} />
-                <meshBasicMaterial
-                  color="red"
-                  opacity={0.3}
-                  transparent
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-            )}
-            <OrbitControls
-              maxAzimuthAngle={Math.PI * 1 / 3}
-              minAzimuthAngle={-Math.PI * 1 / 3}
-            />
-          </Canvas>
-          <div style={{
-            position: 'absolute', top: 10, left: 10,
-            opacity: 0.7, writingMode: 'vertical-rl', pointerEvents: 'none',
-            fontSize: '1.5rem', color: 'black'
-          }}>
-            OUTSIDE
-          </div>
-          <div style={{
-            position: 'absolute', top: 10, right: 10,
-            opacity: 0.7, writingMode: 'vertical-rl', pointerEvents: 'none',
-            fontSize: '1.5rem', color: 'black'
-          }}>
-            INSIDE
-          </div>
-        </div>
-      </div>
+    <div className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
+      <Canvas camera={{ position: [0.9, 0.6, 1.1], fov: 45 }}>
+        <hemisphereLight args={["#ffffff", "#9aa5b1", 0.9]} />
+        <directionalLight position={[3, 4, 2]} intensity={1.4} />
+        <WallMesh components={visible} studWallConfig={studWallConfig} />
+        {planes.map((x, i) => (
+          <mesh key={i} position={[centerOffset - x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[1.08, 1.08]} />
+            <meshBasicMaterial color="#ef4444" opacity={0.35} transparent side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+        ))}
+        <OrbitControls maxAzimuthAngle={Math.PI / 3} minAzimuthAngle={-Math.PI / 3} enablePan={false} minDistance={0.8} maxDistance={4} />
+      </Canvas>
+      <span className="pointer-events-none absolute left-3 top-3 rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground">
+        OUTSIDE
+      </span>
+      <span className="pointer-events-none absolute right-3 top-3 rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground">
+        INSIDE
+      </span>
     </div>
   )
 }

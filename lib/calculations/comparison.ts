@@ -5,9 +5,9 @@
  * and calculating comparative metrics.
  */
 
-import { WallComponent, StudWallType, ThermalPerformance, ExampleWall } from '../types/domain';
+import type { ExampleWall } from '../types/domain';
 import { calculateTotalRValue, calculateUValue } from './rValue';
-import { calculateThermalPerformance, calculateTotalCost } from './cost';
+import { calculateTotalCost } from './cost';
 
 /**
  * Wall assembly definition for comparison

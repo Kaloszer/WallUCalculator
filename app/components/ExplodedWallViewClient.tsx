@@ -209,7 +209,7 @@ export default function ExplodedWallViewClient() {
   };
 
   return (
-    <div className="relative w-full h-[50vh] min-h-72 sm:h-[60vh]">
+    <div className="relative mt-6 h-[46vh] min-h-72 w-full max-w-5xl sm:h-[52vh]">
       <Canvas camera={{ position: [3, 2, 3], fov: 45 }} shadows>
         <ambientLight intensity={0.6} />
         <pointLight
@@ -246,7 +246,7 @@ export default function ExplodedWallViewClient() {
         onPointerDown={() => setCompress(true)}
         onFocus={() => setCompress(true)}
         onBlur={() => setCompress(false)}
-        className="absolute bottom-8 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-linear-to-r from-blue-600 to-sky-500 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 font-semibold whitespace-nowrap"
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg transition-all duration-200 hover:shadow-xl hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
         Go to Calculator
       </Link>

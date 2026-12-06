@@ -1,52 +1,53 @@
 import { Calculator, CloudRain, ShieldCheck, GitCompare } from 'lucide-react';
-import Header from './components/Header';
 import { ExplodedWallView } from './components/ExplodedWallView';
 
 const features = [
   {
     icon: Calculator,
     title: 'U-value per ISO 6946',
-    text: 'Layer-by-layer calculation, including studs and other thermal bridges.',
+    text: 'Layer by layer, with timber studs and I-joists handled by the combined method.',
   },
   {
     icon: CloudRain,
-    title: 'Condensation analysis',
-    text: 'Glaser method check for interstitial condensation risk.',
+    title: 'Condensation check',
+    text: 'Glaser method (ISO 13788) with a month-by-month wetting and drying cycle for your location.',
   },
   {
     icon: ShieldCheck,
-    title: 'Building code compliance',
-    text: 'See whether your wall meets the required U-value.',
+    title: 'Code compliance',
+    text: 'Compare the result against the U-value limits for your climate zone.',
   },
   {
     icon: GitCompare,
-    title: 'Compare assemblies',
-    text: 'Try different build-ups side by side.',
+    title: 'Save and compare',
+    text: 'Keep several build-ups and compare them side by side, or share one with a link.',
   },
 ];
 
 export default function StartPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Header showTitle={false} />
-      <main className="grow flex flex-col items-center py-8 sm:py-12">
-        <h1 className="text-3xl sm:text-5xl font-bold mb-4 sm:mb-6 bg-linear-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent px-4 text-center">
-          Wall U-Value Calculator
-        </h1>
-        <p className="text-base sm:text-xl text-muted-foreground mb-8 max-w-3xl mx-auto px-4 text-center">
-          Calculate the thermal performance of a wall assembly and check it for condensation risk.
-        </p>
-        <ExplodedWallView />
-        <ul className="mt-10 w-full max-w-5xl px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {features.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="rounded-lg border bg-card text-card-foreground p-4">
-              <Icon className="size-5 mb-3 text-primary" aria-hidden="true" />
-              <h2 className="font-semibold text-sm mb-1">{title}</h2>
-              <p className="text-sm text-muted-foreground">{text}</p>
-            </li>
-          ))}
-        </ul>
-      </main>
+    <div className="flex flex-col items-center px-4 py-10 sm:py-16">
+      <p className="mb-3 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+        Free, runs in your browser, nothing to install
+      </p>
+      <h1 className="text-balance text-center text-4xl font-bold tracking-tight sm:text-6xl">
+        Wall <span className="text-primary">U-value</span> calculator
+      </h1>
+      <p className="mt-4 max-w-2xl text-balance text-center text-base text-muted-foreground sm:text-lg">
+        Build a wall layer by layer, see its U-value straight away and check whether moisture will condense inside it.
+      </p>
+      <ExplodedWallView />
+      <ul className="mt-8 grid w-full max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {features.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="rounded-xl border bg-card p-5 text-card-foreground shadow-xs">
+            <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+            <h2 className="mb-1 text-sm font-semibold">{title}</h2>
+            <p className="text-sm text-muted-foreground">{text}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

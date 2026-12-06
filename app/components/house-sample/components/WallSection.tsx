@@ -42,11 +42,12 @@ export function WallSection({
   const baseWallHeight = wallHeight - roofHeight;
 
   const wallComponents = useMemo(() => {
-    let currentPosition = 0;
-    return wallAssembly.components.map((component) => {
+    const starts = wallAssembly.components.map((_, i) =>
+      wallAssembly.components.slice(0, i).reduce((sum, c) => sum + c.thickness, 0) / 1000
+    );
+    return wallAssembly.components.map((component, index) => {
       const thickness = component.thickness / 1000;
-      const pos = currentPosition + thickness / 2;
-      currentPosition += thickness;
+      const pos = starts[index] + thickness / 2;
 
       if (isGableWall) {
         // Create a triangle shape for each layer of the wall

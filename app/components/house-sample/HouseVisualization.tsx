@@ -50,7 +50,7 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
           className="w-full"
         />
       </div>
-      <div className="border rounded" style={{ height: "600px" }}>
+      <div className="h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card">
         <Canvas camera={{ position: [8, 5, 8], fov: 50 }}>
           <color attach="background" args={["#eef2f6"]} />
           <hemisphereLight args={["#ffffff", "#b0b8c0", 0.6]} />

@@ -14,6 +14,8 @@ import {
 
 const ASSEMBLIES_STORAGE_KEY = 'wallu_assemblies';
 const ASSEMBLY_PREFIX = 'assembly_';
+/** Fired on window whenever saved assemblies change */
+export const ASSEMBLIES_CHANGED_EVENT = 'wallu:assemblies-changed';
 
 /**
  * Generate a unique ID for an assembly
@@ -35,7 +37,8 @@ export function getAllAssemblies(): SavedWallAssembly[] {
     if (!stored) {
       return [];
     }
-    return JSON.parse(stored) as SavedWallAssembly[];
+    const parsed = JSON.parse(stored);
+    return Array.isArray(parsed) ? (parsed as SavedWallAssembly[]).filter((a) => a && Array.isArray(a.components)) : [];
   } catch (error) {
     console.error('Error reading assemblies from storage:', error);
     return [];
@@ -51,6 +54,7 @@ export function getAllAssemblies(): SavedWallAssembly[] {
 function saveAssemblies(assemblies: SavedWallAssembly[]): boolean {
   try {
     localStorage.setItem(ASSEMBLIES_STORAGE_KEY, JSON.stringify(assemblies));
+    window.dispatchEvent(new Event(ASSEMBLIES_CHANGED_EVENT));
     return true;
   } catch (error) {
     console.error('Error saving assemblies to storage:', error);

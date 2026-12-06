@@ -7,13 +7,12 @@
 
 import { WallComponent, StudWallConfig } from '../types/domain';
 import { calculateTotalRValue, calculateUValue } from './rValue';
+import { calculateProfile } from './hygrothermal';
 import {
   getUValueRequirement,
-  getAllUValueRequirements,
   BuildingCodeStandard,
   ClimateZone,
-  BuildingComponentType,
-  UValueRequirement
+  BuildingComponentType
 } from '../data/buildingCodes';
 
 /**
@@ -304,10 +303,6 @@ function createInsulationContinuityCheck(
   const insulationLayers = components.filter(c => c.isInsulation);
   const hasInsulation = insulationLayers.length > 0;
 
-  // Check if there are thermal bridges (gaps in insulation)
-  const studLayers = components.filter(c => c.hasStuds);
-  const hasThermalBridges = studLayers.length > 0;
-
   const status = hasInsulation ? 'pass' : 'fail';
   const severity = 'major';
 
@@ -346,25 +341,26 @@ function createCondensationRiskCheck(
   zone: ClimateZone,
   componentType: BuildingComponentType
 ): ComplianceCheck {
-  // Simplified condensation risk assessment
-  // In a real implementation, this would use the full dew point calculation
-  const hasVaporBarrier = components.some(c => c.vaporResistance && c.vaporResistance > 50);
+  // Glaser check (ISO 13788) at a typical winter design condition: 20°C/50% inside, -5°C/85% outside
+  const profile = calculateProfile(components, undefined, { insideTemp: 20, insideRH: 50, outsideTemp: -5, outsideRH: 85 });
+  const ratePerDay = profile.planes.filter(p => p.rate > 0).reduce((sum, p) => sum + p.rate, 0) * 86400 * 1000;
+  const hasVaporBarrier = ratePerDay === 0;
 
   const status = hasVaporBarrier ? 'pass' : 'warning';
   const severity = 'minor';
 
-  const measuredValue = hasVaporBarrier ? 1 : 0;
-  const requiredValue = 1;
+  const measuredValue = Math.round(ratePerDay * 10) / 10;
+  const requiredValue = 0;
 
   return {
     id: 'condensation-risk',
     name: 'Condensation Risk',
-    description: 'Vapor barrier presence to prevent moisture accumulation',
+    description: 'No interstitial condensation in winter (Glaser method, 20°C/50% inside, -5°C/85% outside)',
     status,
     severity,
     measuredValue,
     requiredValue,
-    unit: 'rating',
+    unit: 'g/m² per day',
     gap: hasVaporBarrier ? 0 : 1,
     codeReference: {
       code,

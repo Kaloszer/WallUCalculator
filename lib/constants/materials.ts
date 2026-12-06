@@ -15,7 +15,7 @@ import { Material } from '../types/domain';
  */
 export const MATERIALS: Material[] = [
   // Structural Materials
-  { name: "Brick", conductivity: 1.7, color: "#BC4A3C", cost: 0.55, isInsulation: false, vaporResistance: 10 },
+  { name: "Brick", conductivity: 0.77, color: "#BC4A3C", cost: 0.55, isInsulation: false, vaporResistance: 10 },
   { name: "Concrete", conductivity: 1.7, color: "#C4B6A6", cost: 150.0, isInsulation: false, vaporResistance: 100 },
   { name: "Glass", conductivity: 1.0, color: "#E0FFFF", cost: 10.0, isInsulation: false, vaporResistance: 1 },
   { name: "Steel", conductivity: 50.0, color: "#B0C4DE", cost: 500.0, isInsulation: false, vaporResistance: 1 },
@@ -25,6 +25,7 @@ export const MATERIALS: Material[] = [
   { name: "Gypsum Board", conductivity: 0.2, color: "#EEEDE4", cost: 2.5, isInsulation: false, vaporResistance: 8 },
   { name: "Plywood", conductivity: 0.3, color: "#EED5AE", cost: 35.55, isInsulation: false, vaporResistance: 200 },
   { name: "OSB", conductivity: 0.13, color: "#DAA520", cost: 36.14, isInsulation: false, vaporResistance: 150 },
+  { name: "Wood Fibre Board", conductivity: 0.048, color: "#C8A165", cost: 2.0, isInsulation: true, vaporResistance: 5 },
   { name: "Plaster", conductivity: 0.5, color: "#f8f8ff", cost: 5.0, isInsulation: false, vaporResistance: 10 },
 
   // Insulation Materials
@@ -33,8 +34,8 @@ export const MATERIALS: Material[] = [
   { name: "Insulation Foam", conductivity: 0.039, color: "#d0eae8", cost: 2.25, isInsulation: true, vaporResistance: 50 },
   { name: "Cellulose Insulation", conductivity: 0.04, color: "#F5DEB3", cost: 0.5, isInsulation: true, vaporResistance: 1 },
   { name: "Fiberglass", conductivity: 0.035, color: "#FFFFE0", cost: 0.6, isInsulation: true, vaporResistance: 1 },
-  { name: "XPS Foam", conductivity: 0.03, color: "#87CEFA", cost: 2.0, isInsulation: true, vaporResistance: 100 },
-  { name: "EPS Foam", conductivity: 0.03, color: "#B0E0E6", cost: 1.5, isInsulation: true, vaporResistance: 50 },
+  { name: "XPS Foam", conductivity: 0.034, color: "#87CEFA", cost: 2.0, isInsulation: true, vaporResistance: 100 },
+  { name: "EPS Foam", conductivity: 0.035, color: "#B0E0E6", cost: 1.5, isInsulation: true, vaporResistance: 50 },
 
   // Air Spaces & Cavities
   { name: "Service Space", conductivity: 0.036, color: "#E8E8E8", cost: 0.5, isInsulation: true, vaporResistance: 1 },

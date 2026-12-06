@@ -1,58 +1,25 @@
-import Image from "next/image";
-
 export default function Footer() {
   return (
-    <footer className="py-4 bg-gray-100 dark:bg-gray-800">
-      <div className="container mx-auto flex justify-center items-center gap-6 flex-wrap">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4 h-5"
-          href="https://bun.sh/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            className="dark:invert h-full w-auto"
-            src="https://bun.sh/logo_avatar.svg"
-            alt="Bun.sh logo"
-            width={0}
-            height={0}
-            sizes="100%"
-            priority
-          />
-        </a>
-        +
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4 h-4"
-          href="https://ui.shadcn.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            className="h-full w-auto"
-            src="https://ui.shadcn.com/favicon.ico"
-            alt="shadcn logo"
-            width={0}
-            height={0}
-            sizes="100%"
-          />
-        </a>
-        +
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4 h-5"
-          href="https://nextjs.org/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            className="dark:invert h-full w-auto"
-            src="https://nextjs.org/icons/next.svg"
-            alt="Next.js logo"
-            width={0}
-            height={0}
-            sizes="100%"
-            priority
-          />
-        </a>
+    <footer className="border-t">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p>
+          U-values per ISO 6946, condensation per ISO 13788 (Glaser method). Results are estimates for design
+          guidance, not a substitute for a certified calculation.
+        </p>
+        <p className="shrink-0">
+          Built with{" "}
+          <a className="underline underline-offset-4 hover:text-foreground" href="https://nextjs.org" target="_blank" rel="noopener noreferrer">
+            Next.js
+          </a>
+          ,{" "}
+          <a className="underline underline-offset-4 hover:text-foreground" href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">
+            shadcn/ui
+          </a>{" "}
+          and{" "}
+          <a className="underline underline-offset-4 hover:text-foreground" href="https://bun.sh" target="_blank" rel="noopener noreferrer">
+            Bun
+          </a>
+        </p>
       </div>
     </footer>
   );

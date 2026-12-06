@@ -405,3 +405,19 @@ export function interfaceNodes(profile: HygrothermalProfile): ProfileNode[] {
 export function condensingLayers(profile: HygrothermalProfile): number[] {
   return [...new Set(profile.planes.filter((p) => p.rate > 0).map((p) => p.layer))].filter((l) => l >= 0);
 }
+
+/** Approximate monthly normals for a cold-temperate central European climate (Jan to Dec) */
+export const DEFAULT_MONTHLY_CLIMATE: MonthClimate[] = [
+  { temperature: -1.8, relativeHumidity: 86 },
+  { temperature: -0.6, relativeHumidity: 83 },
+  { temperature: 3.0, relativeHumidity: 77 },
+  { temperature: 8.9, relativeHumidity: 68 },
+  { temperature: 14.2, relativeHumidity: 68 },
+  { temperature: 17.4, relativeHumidity: 69 },
+  { temperature: 19.4, relativeHumidity: 70 },
+  { temperature: 18.7, relativeHumidity: 71 },
+  { temperature: 13.9, relativeHumidity: 78 },
+  { temperature: 8.6, relativeHumidity: 83 },
+  { temperature: 3.5, relativeHumidity: 88 },
+  { temperature: -0.5, relativeHumidity: 88 },
+];
