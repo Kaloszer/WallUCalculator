@@ -43,11 +43,13 @@ function buildSpecs(components: WallComponent[]): { specs: LayerSpec[]; halfExte
   const { layers, total } = layoutWall(components);
   const gaps = Math.max(layers.length - 1, 0);
   const span = total + gaps * COMPRESSED_GAP;
+  // Centre the visual middle of the stack, halfway between the exploded and
+  // compressed extents, on the origin the camera looks at.
   const shift = (gaps * SPACING) / 2;
 
   let halfExtent = 0;
   const specs = layers.map((layer, index) => {
-    const compressedY = -span / 2 + layer.start + index * COMPRESSED_GAP + layer.thickness / 2 - shift;
+    const compressedY = -span / 2 + layer.start + index * COMPRESSED_GAP + layer.thickness / 2 - shift / 2;
     const explodedY = compressedY + index * SPACING;
     halfExtent = Math.max(halfExtent, Math.abs(explodedY) + layer.thickness / 2);
     return { component: layer.component, thickness: layer.thickness, compressedY, explodedY };
@@ -65,7 +67,8 @@ function FrameView({ radius }: { radius: number }) {
     if (!(camera instanceof THREE.PerspectiveCamera) || !size.width || !size.height) return 0;
     const vFov = THREE.MathUtils.degToRad(camera.fov);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (size.width / size.height));
-    return (radius * 1.15) / Math.sin(Math.min(vFov, hFov) / 2);
+    // The bounding sphere already carries slack, so no extra margin is added.
+    return radius / Math.sin(Math.min(vFov, hFov) / 2);
   }, [radius, camera, size.width, size.height]);
 
   useEffect(() => {
@@ -277,41 +280,45 @@ export default function ExplodedWallViewClient() {
   };
 
   return (
-    <div className="relative mt-6 h-[46vh] min-h-72 w-full max-w-5xl sm:h-[52vh]">
-      <Canvas camera={{ position: [3, 2, 3], fov: 45 }}>
-        <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
-        <ambientLight intensity={0.4} />
-        <directionalLight position={[4, 6, 3]} intensity={1.8} />
-        <directionalLight position={[-4, 3, -3]} intensity={0.8} />
+    <div className="mt-6 w-full max-w-5xl">
+      <div className="h-[46vh] min-h-72 w-full sm:h-[52vh]">
+        <Canvas camera={{ position: [3, 2, 3], fov: 45 }}>
+          <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
+          <ambientLight intensity={0.4} />
+          <directionalLight position={[4, 6, 3]} intensity={1.8} />
+          <directionalLight position={[-4, 3, -3]} intensity={0.8} />
 
-        <FrameView radius={radius} />
-        <AnimatedWallMesh
-          specs={specs}
-          studWallConfig={studWallConfig}
-          mouseRef={mouseRef}
-          compressRef={compressRef}
-        />
-        <ContactShadows
-          position={[0, -radius - 0.02, 0]}
-          opacity={0.45}
-          scale={3}
-          blur={2.5}
-          far={radius * 2 + 1}
-          resolution={512}
-        />
-        <OrbitControls enabled={false} />
-      </Canvas>
-      <Link
-        href="/calculator"
-        onPointerEnter={() => setCompress(true)}
-        onPointerLeave={() => setCompress(false)}
-        onPointerDown={() => setCompress(true)}
-        onFocus={() => setCompress(true)}
-        onBlur={() => setCompress(false)}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg transition-all duration-200 hover:shadow-xl hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        Go to Calculator
-      </Link>
+          <FrameView radius={radius} />
+          <AnimatedWallMesh
+            specs={specs}
+            studWallConfig={studWallConfig}
+            mouseRef={mouseRef}
+            compressRef={compressRef}
+          />
+          <ContactShadows
+            position={[0, -radius - 0.02, 0]}
+            opacity={0.45}
+            scale={3}
+            blur={2.5}
+            far={radius * 2 + 1}
+            resolution={512}
+          />
+          <OrbitControls enabled={false} />
+        </Canvas>
+      </div>
+      <div className="mt-6 flex justify-center">
+        <Link
+          href="/calculator"
+          onPointerEnter={() => setCompress(true)}
+          onPointerLeave={() => setCompress(false)}
+          onPointerDown={() => setCompress(true)}
+          onFocus={() => setCompress(true)}
+          onBlur={() => setCompress(false)}
+          className="whitespace-nowrap rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg transition-all duration-200 hover:shadow-xl hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          Go to Calculator
+        </Link>
+      </div>
     </div>
   );
 }
