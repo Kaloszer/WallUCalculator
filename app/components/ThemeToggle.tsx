@@ -18,7 +18,7 @@ export function ThemeToggle() {
   };
 
   return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle dark mode" title="Toggle dark mode">
+    <Button variant="ghost" size="icon" className="size-8 sm:size-9" onClick={toggle} aria-label="Toggle dark mode" title="Toggle dark mode">
       <Sun className="size-4 dark:hidden" />
       <Moon className="hidden size-4 dark:block" />
     </Button>

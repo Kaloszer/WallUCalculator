@@ -58,8 +58,8 @@ export default function Calculator() {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
-      <div className="-mx-4 overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        <TabsList className="w-max">
+      <div className="-mx-4 flex min-w-0 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <TabsList className="w-max shrink-0 justify-start">
           {TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value} className="px-3">
               {t.label}
@@ -156,12 +156,12 @@ export default function Calculator() {
               <CardTitle>Compliance</CardTitle>
               <CardDescription>Checks this wall against the requirements for a climate zone.</CardDescription>
             </div>
-            <div className="grid gap-1">
+            <div className="grid w-full gap-1 sm:w-auto">
               <label htmlFor="climate-zone" className="text-xs font-medium text-muted-foreground">
                 Climate zone
               </label>
               <Select value={String(climateZone)} onValueChange={(v) => setClimateZone(Number(v) as ClimateZone)}>
-                <SelectTrigger id="climate-zone" className="w-72">
+                <SelectTrigger id="climate-zone" className="w-full sm:w-72">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

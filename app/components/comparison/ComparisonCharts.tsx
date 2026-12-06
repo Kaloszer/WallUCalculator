@@ -18,6 +18,7 @@ import {
 } from 'chart.js';
 import { Radar, Bar } from 'react-chartjs-2';
 import { Badge } from '@/components/ui/badge';
+import { useChartTheme } from '@/app/components/calculator/useChartTheme';
 
 // Register Chart.js components
 ChartJS.register(
@@ -44,6 +45,7 @@ export function ComparisonCharts({
   wallAssemblies,
   bestPerformingIndex,
 }: ComparisonChartsProps) {
+  const theme = useChartTheme();
   const colors = useMemo(() => [
     { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgb(59, 130, 246)' },
     { bg: 'rgba(34, 197, 94, 0.2)', border: 'rgb(34, 197, 94)' },
@@ -112,11 +114,16 @@ export function ComparisonCharts({
       r: {
         beginAtZero: true,
         max: 100,
+        angleLines: { color: theme.grid },
+        grid: { color: theme.grid },
         ticks: {
           stepSize: 20,
-          font: { size: 10 }
+          font: { size: 10 },
+          color: theme.muted,
+          backdropColor: 'transparent',
         },
         pointLabels: {
+          color: theme.text,
           font: { size: 12, weight: 'bold' as const }
         }
       }
@@ -125,6 +132,7 @@ export function ComparisonCharts({
       legend: {
         position: 'top' as const,
         labels: {
+          color: theme.text,
           usePointStyle: true,
           padding: 15
         }
@@ -144,19 +152,24 @@ export function ComparisonCharts({
     scales: {
       x: {
         stacked: true,
+        grid: { color: theme.grid },
         ticks: {
+          color: theme.muted,
           font: { size: 10 }
         }
       },
       y: {
         stacked: true,
         beginAtZero: true,
+        grid: { color: theme.grid },
         title: {
           display: true,
           text: 'Cost ($/m²)',
+          color: theme.muted,
           font: { size: 12, weight: 'bold' as const }
         },
         ticks: {
+          color: theme.muted,
           font: { size: 10 }
         }
       }
@@ -165,6 +178,7 @@ export function ComparisonCharts({
       legend: {
         position: 'top' as const,
         labels: {
+          color: theme.text,
           usePointStyle: true,
           padding: 15
         }
@@ -190,9 +204,9 @@ export function ComparisonCharts({
     <div className="space-y-6">
       {/* Performance Radar Chart */}
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-semibold">Performance Comparison</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {assemblies.map((assembly, index) => (
               <Badge
                 key={assembly.assemblyId}

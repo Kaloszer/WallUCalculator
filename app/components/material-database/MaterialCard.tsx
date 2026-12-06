@@ -17,10 +17,10 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
   const typeInfo = materialTypes.find(t => t.value === material.type);
 
   const getConductivityColor = (conductivity: number): string => {
-    if (conductivity < 0.03) return 'bg-green-100 text-green-800';
-    if (conductivity < 0.05) return 'bg-yellow-100 text-yellow-800';
-    if (conductivity < 0.1) return 'bg-orange-100 text-orange-800';
-    return 'bg-red-100 text-red-800';
+    if (conductivity < 0.03) return 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300';
+    if (conductivity < 0.05) return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300';
+    if (conductivity < 0.1) return 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300';
+    return 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300';
   };
 
   const getConductivityLabel = (conductivity: number): string => {
@@ -106,7 +106,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
 
           <div className="flex items-center gap-2">
             {material.isInsulation && (
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300">
                 Insulation
               </span>
             )}

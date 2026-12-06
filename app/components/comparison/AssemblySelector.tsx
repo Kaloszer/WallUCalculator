@@ -66,7 +66,7 @@ export function AssemblySelector({ selectedIds, onAssemblySelect }: AssemblySele
       {/* Selection Count */}
       <div className="flex items-center justify-between text-sm">
         <span className="text-muted-foreground">
-          {assemblies.length} assembly{assemblies.length !== 1 ? 's' : ''} available
+          {assemblies.length} {assemblies.length === 1 ? 'assembly' : 'assemblies'} available
         </span>
         <span className="font-medium">
           {selectedIds.length}/4 selected

@@ -201,7 +201,7 @@ export function ComplianceDashboard({
       {/* Overall Score Card */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Shield className="h-5 w-5" />
               <CardTitle>Compliance Overview</CardTitle>
@@ -256,9 +256,9 @@ export function ComplianceDashboard({
 
       {/* Selected Standard Detail */}
       {selectedResult && (
-        <Card className={selectedResult.compliant ? 'border-green-200' : 'border-red-200'}>
+        <Card className={selectedResult.compliant ? 'border-green-500/40' : 'border-red-500/40'}>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle>{standardLabels[selectedResult.standard]}</CardTitle>
                 <CardDescription>
@@ -284,8 +284,8 @@ export function ComplianceDashboard({
                 <p className="text-sm text-muted-foreground mb-1">Actual U-Value</p>
                 <p className={`text-xl font-semibold ${
                   selectedResult.actualUValue <= selectedResult.maxUValue
-                    ? 'text-green-600'
-                    : 'text-red-600'
+                    ? 'text-green-600 dark:text-green-400'
+                    : 'text-red-600 dark:text-red-400'
                 }`}>
                   {selectedResult.actualUValue.toFixed(3)}
                 </p>
@@ -295,8 +295,8 @@ export function ComplianceDashboard({
                 <p className="text-sm text-muted-foreground mb-1">% of Requirement</p>
                 <p className={`text-xl font-semibold ${
                   selectedResult.percentageOfRequirement <= 100
-                    ? 'text-green-600'
-                    : 'text-red-600'
+                    ? 'text-green-600 dark:text-green-400'
+                    : 'text-red-600 dark:text-red-400'
                 }`}>
                   {selectedResult.percentageOfRequirement.toFixed(1)}%
                 </p>
@@ -337,8 +337,8 @@ export function ComplianceDashboard({
               <p className="text-sm font-medium mb-2">Individual Checks</p>
               <div className="space-y-2">
                 {selectedResult.checks.map((check) => (
-                  <div key={check.id} className="flex items-center justify-between p-2 rounded bg-muted/50">
-                    <div className="flex items-center gap-2">
+                  <div key={check.id} className="flex flex-wrap items-center justify-between gap-2 rounded bg-muted/50 p-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       {check.passed ? (
                         <CheckCircle className="h-4 w-4 text-green-500" />
                       ) : (

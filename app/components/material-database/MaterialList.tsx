@@ -77,11 +77,11 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
   return (
     <div className="space-y-4">
       {selectedIds.size > 0 && (
-        <div className="bg-muted border p-4 rounded-lg flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-muted border p-4 rounded-lg">
           <span className="text-foreground">
             {selectedIds.size} material{selectedIds.size > 1 ? 's' : ''} selected
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button onClick={handleExportSelected}>Export Selected</Button>
             <Button variant="destructive" onClick={handleDeleteSelected}>
               Delete Selected

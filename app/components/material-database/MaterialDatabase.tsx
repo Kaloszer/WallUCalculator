@@ -162,7 +162,7 @@ export default function MaterialDatabase() {
 
       <div className="flex flex-wrap justify-between items-center gap-2">
         <p className="text-muted-foreground">Manage building materials for wall calculations</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => importInputRef.current?.click()}>
             <Upload className="h-4 w-4" />
             Import
