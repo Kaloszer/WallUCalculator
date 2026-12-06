@@ -1,7 +1,8 @@
 "use client"
 
-import { Canvas } from '@react-three/fiber'
-import { Bounds, ContactShadows, Html, OrbitControls } from '@react-three/drei'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Bounds, ContactShadows, Edges, OrbitControls, useBounds } from '@react-three/drei'
 import type { WallComponent, StudWallConfig } from "@/lib/types/domain"
 import type { HygrothermalProfile } from "@/lib/calculations/hygrothermal";
 import * as THREE from "three";
@@ -20,6 +21,8 @@ const PANEL_HEIGHT = 1.0;
 const MIN_DRAWN_THICKNESS = 0.006;
 /** Fixed flange depth of an I-joist, in metres. */
 const IJOIST_FLANGE = 0.045;
+/** Height of the face labels above the top edge, in metres. */
+const LABEL_LIFT = 0.06;
 
 const WOOD_COLOR = "#8B4513";
 const WEB_COLOR = "#DEB887";
@@ -175,19 +178,67 @@ function Layer({ layer, studWallConfig }: { layer: DrawnLayer; studWallConfig?: 
   );
 }
 
-/** Face label placed in the scene so it follows the wall when it is rotated. */
-function FaceLabel({ x, z, text }: { x: number; z: number; text: string }) {
-  return (
-    <Html position={[x, PANEL_HEIGHT / 2 - 0.02, z]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-      <span className="whitespace-nowrap rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground">
-        {text}
-      </span>
-    </Html>
-  );
+/** Refit the camera whenever the wall or the canvas size changes. */
+function FitToView({ signature }: { signature: string }) {
+  const bounds = useBounds();
+  const width = useThree((state) => state.size.width);
+  const height = useThree((state) => state.size.height);
+
+  useEffect(() => {
+    bounds.refresh().clip().fit();
+  }, [bounds, signature, width, height]);
+
+  return null;
 }
+
+/**
+ * Place the face labels in screen space from their 3D anchors. A label fades out
+ * as its face turns away from the camera, so it never shows through the wall.
+ */
+function FaceLabelTracker({
+  insideRef,
+  outsideRef,
+  insideX,
+  outsideX,
+}: {
+  insideRef: RefObject<HTMLSpanElement | null>;
+  outsideRef: RefObject<HTMLSpanElement | null>;
+  insideX: number;
+  outsideX: number;
+}) {
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
+  const projected = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(() => {
+    const place = (el: HTMLSpanElement | null, x: number, normal: number) => {
+      if (!el) return;
+      const point = projected.set(x, PANEL_HEIGHT / 2 + LABEL_LIFT, 0).project(camera);
+      const facing = (camera.position.x - x) * normal;
+      const opacity = THREE.MathUtils.smoothstep(facing, 0, 0.12);
+      if (point.z > 1 || opacity < 0.02) {
+        el.style.display = 'none';
+        return;
+      }
+      el.style.display = 'block';
+      el.style.opacity = String(opacity);
+      el.style.transform = `translate(-50%, -50%) translate(${(point.x * 0.5 + 0.5) * size.width}px, ${(-point.y * 0.5 + 0.5) * size.height}px)`;
+    };
+    place(insideRef.current, insideX, 1);
+    place(outsideRef.current, outsideX, -1);
+  });
+
+  return null;
+}
+
+const labelClass =
+  'pointer-events-none absolute left-0 top-0 rounded bg-background/80 px-2 py-0.5 text-xs font-medium tracking-wider text-muted-foreground';
 
 export function WallVisualization3D({ components, studWallConfig, profile }: WallVisualization3DProps) {
   const visible = components.filter((c) => c.thickness > 0 && c.material);
+  const insideRef = useRef<HTMLSpanElement>(null);
+  const outsideRef = useRef<HTMLSpanElement>(null);
+
   if (visible.length === 0) {
     return (
       <div className="flex h-96 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
@@ -198,6 +249,7 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
 
   const { layers, total } = layout(visible);
   const planes = (profile?.planes ?? []).filter((p) => p.rate > 0).map((p) => total / 2 - mapToDrawn(p.x, components));
+  const signature = layers.map((l) => `${l.component.id}:${l.thickness.toFixed(4)}`).join('|');
 
   return (
     <div className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
@@ -206,7 +258,8 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
         <ambientLight intensity={0.35} />
         <directionalLight position={[3, 4, 2]} intensity={1.6} />
         <directionalLight position={[-3, 2, -2]} intensity={0.8} />
-        <Bounds fit clip observe margin={1.2}>
+        <Bounds margin={1.2}>
+          <FitToView signature={signature} />
           {layers.map((layer) => (
             <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
           ))}
@@ -215,16 +268,17 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
               <planeGeometry args={[PANEL_WIDTH + 0.06, PANEL_HEIGHT + 0.06]} />
               <meshBasicMaterial
                 color="#ef4444"
-                opacity={0.3}
+                opacity={0.5}
                 transparent
                 side={THREE.DoubleSide}
                 depthWrite={false}
-                depthTest={false}
+                polygonOffset
+                polygonOffsetFactor={-1}
+                polygonOffsetUnits={-1}
               />
+              <Edges color="#ef4444" />
             </mesh>
           ))}
-          <FaceLabel x={total / 2 + 0.02} z={-0.42} text="INSIDE" />
-          <FaceLabel x={-total / 2 - 0.02} z={0.42} text="OUTSIDE" />
         </Bounds>
         <ContactShadows position={[0, -PANEL_HEIGHT / 2 - 0.02, 0]} opacity={0.4} scale={4} blur={2.2} far={1.2} resolution={512} />
         <OrbitControls
@@ -235,7 +289,19 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
           minPolarAngle={0.15}
           maxPolarAngle={Math.PI - 0.15}
         />
+        <FaceLabelTracker
+          insideRef={insideRef}
+          outsideRef={outsideRef}
+          insideX={total / 2 + 0.02}
+          outsideX={-total / 2 - 0.02}
+        />
       </Canvas>
+      <span ref={insideRef} className={labelClass} style={{ display: 'none' }}>
+        INSIDE
+      </span>
+      <span ref={outsideRef} className={labelClass} style={{ display: 'none' }}>
+        OUTSIDE
+      </span>
     </div>
   )
 }
