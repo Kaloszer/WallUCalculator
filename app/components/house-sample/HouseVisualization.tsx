@@ -1,14 +1,15 @@
 "use client";
-import { Canvas } from "@react-three/fiber";
+
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import * as THREE from "three";
+import { Slider } from "@/components/ui/slider";
 import { WallComponent } from "@/app/components/calculator/types";
-import { useState } from "react";
+import { getComponentColor } from "@/app/components/calculator/utils/visualizationHelpers";
 import { WallSection } from "./components/WallSection";
 import { RoofSection } from "./components/RoofSection";
-import { 
-  calculateRoofHeight,
-  calculateGableWallHeight
-} from "./utils/houseCalculations";
+import { houseBoundingSphere, wallLayers } from "./utils/houseCalculations";
 
 interface HouseVisualizationProps {
   wallAssembly: {
@@ -17,115 +18,197 @@ interface HouseVisualizationProps {
   };
 }
 
+/** Inside footprint and height of the house, in metres. */
+const WIDTH = 6;
+const DEPTH = 8;
+const EAVES = 2.7;
+const OVERHANG = 0.3;
+const ROOF_THICKNESS = 0.25;
+const GROUND_Y = -0.1;
+
+function subscribeTheme(callback: () => void) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+/** Follows the `dark` class on <html> so the scene updates when the toggle is clicked. */
+function useIsDarkMode(): boolean {
+  return useSyncExternalStore(
+    subscribeTheme,
+    () => document.documentElement.classList.contains("dark"),
+    () => false
+  );
+}
+
+interface OrbitControlsLike {
+  target: THREE.Vector3;
+  update: () => void;
+}
+
+/**
+ * Frame the house by its bounding sphere, which looks the same from every
+ * orbit angle. The orbit direction is kept when the fit changes.
+ */
+function FrameHouse({ radius, centreY }: { radius: number; centreY: number }) {
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
+  const controls = useThree((state) => state.controls);
+
+  const distance = useMemo(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || !size.width || !size.height) return 0;
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * (size.width / size.height));
+    return (radius * 1.15) / Math.sin(Math.min(vFov, hFov) / 2);
+  }, [radius, camera, size.width, size.height]);
+
+  const target = useMemo(() => new THREE.Vector3(0, centreY, 0), [centreY]);
+
+  const orbitControls = useMemo(() => controls as unknown as OrbitControlsLike | null, [controls]);
+
+  useEffect(() => {
+    if (!distance || !(camera instanceof THREE.PerspectiveCamera)) return;
+    const direction = camera.position.clone().sub(target);
+    if (direction.lengthSq() < 1e-6) direction.set(1, 0.62, 1);
+    direction.normalize();
+    camera.position.copy(target).addScaledVector(direction, distance);
+    camera.lookAt(target);
+    if (orbitControls) {
+      orbitControls.target.copy(target);
+      orbitControls.update();
+    }
+  }, [distance, camera, target, orbitControls]);
+
+  return (
+    <OrbitControls
+      makeDefault
+      enablePan={false}
+      minDistance={distance ? distance * 0.8 : 1}
+      maxDistance={distance ? distance * 2.5 : 60}
+      minPolarAngle={0.15}
+      maxPolarAngle={Math.PI / 2 - 0.05}
+    />
+  );
+}
+
+/** Door and two windows on the front gable, a few mm proud of the outer layer. */
+function FrontDetails({ halfDepth, totalThickness }: { halfDepth: number; totalThickness: number }) {
+  const z = halfDepth + totalThickness - 0.022;
+  return (
+    <group>
+      <mesh position={[0, 1.05, z]} castShadow>
+        <boxGeometry args={[1.1, 2.1, 0.05]} />
+        <meshStandardMaterial color="#1f2933" roughness={0.6} metalness={0.1} />
+      </mesh>
+      {[-1.9, 1.9].map((x) => (
+        <mesh key={x} position={[x, 1.55, z]} castShadow>
+          <boxGeometry args={[1, 1, 0.05]} />
+          <meshStandardMaterial color="#1f2933" roughness={0.6} metalness={0.1} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
   const [roofAngle, setRoofAngle] = useState(30);
-  
-  // House dimensions
-  const width = 3;
-  const depth = 3;
-  const baseWallHeight = 3;
-  const roofOverhang = 0.2;
-  
-  // Calculate derived values
-  const roofHeight = calculateRoofHeight(roofAngle, width);
-  const gableWallHeight = calculateGableWallHeight(baseWallHeight, roofHeight);
-  const standardWallHeight = baseWallHeight;
-  const totalThickness = wallAssembly.components.reduce(
-    (sum, comp) => sum + comp.thickness, 0
-  ) / 1000;
+  const dark = useIsDarkMode();
+
+  const { layers, total } = useMemo(() => wallLayers(wallAssembly.components), [wallAssembly.components]);
+
+  const pitchRad = (roofAngle * Math.PI) / 180;
+  const halfSpan = WIDTH / 2 + total;
+  const ridgeUnder = EAVES + Math.tan(pitchRad) * halfSpan;
+  const ridgeTop = ridgeUnder + ROOF_THICKNESS * Math.cos(pitchRad);
+  const roofDepth = DEPTH + 2 * total + 2 * OVERHANG;
+  const maxX = halfSpan + OVERHANG * Math.cos(pitchRad) + ROOF_THICKNESS * Math.sin(pitchRad);
+  const { centreY, radius } = houseBoundingSphere(maxX, roofDepth / 2, -0.12, ridgeTop);
 
   return (
     <div className="w-full">
-      <div className="mb-4">
-        <label htmlFor="roofAngle" className="block text-sm font-medium mb-2">
-          Roof Angle: {roofAngle}°
+      <div className="mb-4 max-w-md space-y-2">
+        <label htmlFor="roofPitch" className="block text-sm font-medium">
+          Roof pitch: {roofAngle}°
         </label>
-        <input
-          type="range"
-          id="roofAngle"
-          min="15"
-          max="45"
-          value={roofAngle}
-          onChange={(e) => setRoofAngle(Number(e.target.value))}
-          className="w-full"
+        <Slider
+          id="roofPitch"
+          min={15}
+          max={50}
+          step={1}
+          value={[roofAngle]}
+          onValueChange={(next) => setRoofAngle(next[0] ?? roofAngle)}
         />
       </div>
-      <div className="h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card">
-        <Canvas camera={{ position: [8, 5, 8], fov: 50 }}>
-          <color attach="background" args={["#eef2f6"]} />
-          <hemisphereLight args={["#ffffff", "#b0b8c0", 0.6]} />
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[10, 10, 5]} intensity={1.1} castShadow />
-          
-          {/* Front gable wall */}
-          <WallSection
-            position={[0, 0, depth / 2]}
-            rotation={[0, Math.PI, 0]}
-            size={[width, gableWallHeight, 0.2]}
-            wallHeight={gableWallHeight}
-            wallAssembly={wallAssembly}
-            isGableWall={true}
-            roofAngle={roofAngle}
-            extraRoofWidth={width + roofOverhang * 2}
+
+      <div className="relative h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card">
+        <Canvas shadows camera={{ position: [12, 8, 12], fov: 50 }}>
+          <color attach="background" args={[dark ? "#141b24" : "#dbe7f3"]} />
+          <hemisphereLight args={["#ffffff", dark ? "#3a4756" : "#8d9aa5", 0.7]} />
+          <ambientLight intensity={0.35} />
+          <directionalLight
+            position={[10, 14, 8]}
+            intensity={1.6}
+            castShadow
+            shadow-mapSize={[2048, 2048]}
+            shadow-camera-left={-12}
+            shadow-camera-right={12}
+            shadow-camera-top={12}
+            shadow-camera-bottom={-12}
+            shadow-camera-near={1}
+            shadow-camera-far={45}
+            shadow-bias={-0.0004}
           />
-          
-          {/* Back gable wall */}
+          <directionalLight position={[-8, 6, -6]} intensity={0.5} />
+
           <WallSection
-            position={[0, 0, -depth / 2]}
-            rotation={[0, 0, 0]}
-            size={[width, gableWallHeight, 0.2]}
-            wallHeight={gableWallHeight}
-            wallAssembly={wallAssembly}
-            isGableWall={true}
+            components={wallAssembly.components}
+            width={WIDTH}
+            depth={DEPTH}
+            eavesHeight={EAVES}
             roofAngle={roofAngle}
-            extraRoofWidth={width + roofOverhang * 2}
           />
-          
-          {/* Left side wall */}
-          <WallSection
-            position={[-(width / 2 + totalThickness / 2), 0, 0]}
-            rotation={[0, Math.PI / 2, 0]}
-            size={[depth + totalThickness, standardWallHeight, 0.2]}
-            wallHeight={standardWallHeight}
-            wallAssembly={wallAssembly}
-            roofAngle={roofAngle}
-            extraRoofWidth={width + roofOverhang * 2}
-          />
-          
-          {/* Right side wall */}
-          <WallSection
-            position={[width / 2 + totalThickness / 2, 0, 0]}
-            rotation={[0, -Math.PI / 2, 0]}
-            size={[depth + totalThickness, standardWallHeight, 0.2]}
-            wallHeight={standardWallHeight}
-            wallAssembly={wallAssembly}
-            roofAngle={roofAngle}
-            extraRoofWidth={width + roofOverhang * 2}
-          />
-          
-          {/* Roof */}
+
           <RoofSection
             angle={roofAngle}
-            position={[0, baseWallHeight, 0]}
-            width={width + roofOverhang * 2}
-            depth={depth + roofOverhang * 2}
+            eavesHeight={EAVES}
+            halfSpan={halfSpan}
+            depth={roofDepth}
+            overhang={OVERHANG}
+            thickness={ROOF_THICKNESS}
           />
-          
-          {/* Ground */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-            <planeGeometry args={[10, 10]} />
-            <meshStandardMaterial color="#90EE90" />
+
+          {/* Floor slab, 1 mm below the wall base so no faces are coplanar */}
+          <mesh position={[0, -0.061, 0]} receiveShadow>
+            <boxGeometry args={[WIDTH + 2 * total + 0.16, 0.12, DEPTH + 2 * total + 0.16]} />
+            <meshStandardMaterial color="#8b8f96" roughness={0.9} />
           </mesh>
-          <gridHelper args={[10, 10]} />
-          
-          {/* Controls */}
-          <OrbitControls
-            minPolarAngle={0}
-            maxPolarAngle={Math.PI / 2}
-            enableZoom={true}
-            enablePan={true}
-          />
+
+          {/* Ground */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow>
+            <planeGeometry args={[400, 400]} />
+            <meshStandardMaterial color="#72855f" roughness={1} />
+          </mesh>
+
+          <FrontDetails halfDepth={DEPTH / 2} totalThickness={total} />
+
+          <FrameHouse radius={radius} centreY={centreY} />
         </Canvas>
+
+        <div className="pointer-events-none absolute left-3 top-3 max-w-56 rounded-md border bg-background/85 px-3 py-2 text-xs text-foreground shadow-sm">
+          <p className="mb-1 font-medium">Wall layers, inside to outside</p>
+          <ul className="space-y-0.5">
+            {layers.map((layer) => (
+              <li key={layer.component.id} className="flex items-center gap-2">
+                <span
+                  className="size-2.5 shrink-0 rounded-sm"
+                  style={{ backgroundColor: getComponentColor(layer.component.material) }}
+                />
+                <span className="truncate">{layer.component.material}</span>
+                <span className="ml-auto tabular-nums text-muted-foreground">{layer.component.thickness} mm</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );

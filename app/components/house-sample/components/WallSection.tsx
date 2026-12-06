@@ -3,114 +3,110 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { WallComponent } from "@/app/components/calculator/types";
-import { getComponentColor } from "@/app/components/calculator/utils/visualizationHelpers"; // Corrected import path
+import { getComponentColor } from "@/app/components/calculator/utils/visualizationHelpers";
+import { gablePoints, wallLayers } from "../utils/houseCalculations";
 
 interface WallSectionProps {
-  position: [number, number, number];
-  rotation: [number, number, number];
-  size: [number, number, number];
-  wallHeight: number;
-  wallAssembly: {
-    components: WallComponent[];
-    studWallType: string;
-  };
-  isGableWall?: boolean;
+  components: WallComponent[];
+  /** Inside width of the house, in metres */
+  width: number;
+  /** Inside depth of the house, in metres */
+  depth: number;
+  eavesHeight: number;
   roofAngle: number;
-  extraRoofWidth: number;
+  /** Step per layer of the stepped cutaway at the front right corner, in metres */
+  cutStep?: number;
 }
 
+/** Small overlaps keep touching boxes from sharing a face exactly. */
+const OVERLAP = 0.001;
+const CORNER_INSET = 0.002;
+
+function toShape(points: [number, number][]): THREE.Shape {
+  const shape = new THREE.Shape();
+  points.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)));
+  shape.closePath();
+  return shape;
+}
+
+/**
+ * The four walls of the house, one set of boxes per wall layer. Gable walls run
+ * the full width and side walls fit between them, so every layer closes at the
+ * corners. The front right corner is stepped back per layer to show the layers.
+ */
 export function WallSection({
-  position,
-  rotation,
-  size,
-  wallAssembly,
-  wallHeight,
-  isGableWall = false,
+  components,
+  width,
+  depth,
+  eavesHeight,
   roofAngle,
-  extraRoofWidth,
+  cutStep = 0.05,
 }: WallSectionProps) {
-  const totalThickness = wallAssembly.components.reduce((sum, comp) => sum + comp.thickness, 0) / 1000;
-  const [width] = size;
-  const adjustedWidth = width + (isGableWall ? 0 : -0.0001);
+  const { layers, total } = useMemo(() => wallLayers(components), [components]);
+  const pitchRad = (roofAngle * Math.PI) / 180;
+  const halfWidth = width / 2;
+  const halfDepth = depth / 2;
+  const halfSpan = halfWidth + total;
 
-  // Calculate roof dimensions here to ensure consistency
-  const angleRad = (roofAngle * Math.PI) / 180;
-  const roofHeight = Math.tan(angleRad) * (width / 2);
-  const extendedWidth = extraRoofWidth;
+  return (
+    <group>
+      {layers.map((layer, index) => {
+        const thickness = layer.thickness;
+        const inner = layer.start;
+        const outer = layer.end;
+        const a = halfWidth + inner;
+        const A = halfWidth + outer;
+        const b = halfDepth + inner;
+        const B = halfDepth + outer;
+        const cut = outer + (index + 1) * cutStep;
+        const cutX = Math.max(0.001, A - cut);
+        const cutZ = Math.max(0.001, B - cut);
+        const inset = Math.min(CORNER_INSET, thickness / 2);
+        const color = getComponentColor(layer.component.material);
 
-  // Calculate base wall height based on roof angle
-  const baseWallHeight = wallHeight - roofHeight;
+        const sideInset = index > 0 ? OVERLAP : 0;
+        const zMin = -B + inset;
+        const zMax = cutZ;
+        const rightLength = Math.max(zMax - zMin, 0.001);
+        const leftLength = Math.max(2 * B - 2 * inset, 0.001);
 
-  const wallComponents = useMemo(() => {
-    const starts = wallAssembly.components.map((_, i) =>
-      wallAssembly.components.slice(0, i).reduce((sum, c) => sum + c.thickness, 0) / 1000
-    );
-    return wallAssembly.components.map((component, index) => {
-      const thickness = component.thickness / 1000;
-      const pos = starts[index] + thickness / 2;
+        const frontShape = toShape(
+          gablePoints({ halfWidth: A, cutX, eaves: eavesHeight, halfSpan, pitchRad })
+        );
+        const backShape = toShape(
+          gablePoints({ halfWidth: A, cutX: A, eaves: eavesHeight, halfSpan, pitchRad })
+        );
+        const frontDepth = thickness + sideInset;
+        const frontZ = b - sideInset;
 
-      if (isGableWall) {
-        // Create a triangle shape for each layer of the wall
         return (
-          <group key={component.id} position={[0, 0, pos - totalThickness / 2]}>
-            {/* Base rectangular wall */}
-            <mesh position={[0, baseWallHeight / 2, 0]}>
-              <boxGeometry args={[adjustedWidth + width / 7, baseWallHeight, thickness]} />
-              <meshStandardMaterial
-                color={getComponentColor(component.material)}
-                transparent={component.isInsulation}
-                opacity={component.isInsulation ? 0.7 : 1}
-              />
+          <group key={layer.component.id}>
+            {/* Right side wall, cut back at the front right corner */}
+            <mesh position={[a + (thickness - inset) / 2, eavesHeight / 2, zMin + rightLength / 2]} castShadow receiveShadow>
+              <boxGeometry args={[thickness - inset, eavesHeight, rightLength]} />
+              <meshStandardMaterial color={color} roughness={0.85} metalness={0.05} />
             </mesh>
-            
-            {/* Triangular top - Using shape geometry for better precision */}
-            <mesh position={[0, baseWallHeight, 0]}>
-              {/* Create a proper triangular shape using ShapeGeometry */}
-              <shapeGeometry args={[createTriangleShape(extendedWidth, roofHeight)]} />
-              <meshStandardMaterial
-                color={getComponentColor(component.material)}
-                transparent={component.isInsulation}
-                opacity={component.isInsulation ? 0.7 : 1}
-                side={THREE.DoubleSide}
-              />
+
+            {/* Left side wall */}
+            <mesh position={[-(a + (thickness - inset) / 2), eavesHeight / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[thickness - inset, eavesHeight, leftLength]} />
+              <meshStandardMaterial color={color} roughness={0.85} metalness={0.05} />
+            </mesh>
+
+            {/* Back gable wall */}
+            <mesh position={[0, 0, -(b + thickness)]} castShadow receiveShadow>
+              <extrudeGeometry args={[backShape, { depth: thickness + sideInset, bevelEnabled: false }]} />
+              <meshStandardMaterial color={color} roughness={0.85} metalness={0.05} />
+            </mesh>
+
+            {/* Front gable wall, cut back at the front right corner */}
+            <mesh position={[0, 0, frontZ]} castShadow receiveShadow>
+              <extrudeGeometry args={[frontShape, { depth: frontDepth, bevelEnabled: false }]} />
+              <meshStandardMaterial color={color} roughness={0.85} metalness={0.05} />
             </mesh>
           </group>
         );
-      }
-
-      // For non-gable walls
-      return (
-        <mesh key={component.id} position={[0, wallHeight / 2, pos - totalThickness / 2]}>
-          <boxGeometry args={[adjustedWidth, wallHeight, thickness]} />
-          <meshStandardMaterial
-            color={getComponentColor(component.material)}
-            transparent={component.isInsulation}
-            opacity={component.isInsulation ? 0.7 : 1}
-          />
-        </mesh>
-      );
-    });
-  }, [
-    wallAssembly.components,
-    wallHeight,
-    isGableWall,
-    totalThickness,
-    width,
-    adjustedWidth,
-    baseWallHeight,
-    extendedWidth,
-    roofHeight
-  ]);
-
-  // Helper function to create a triangle shape
-  function createTriangleShape(width: number, height: number) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-width / 2, 0);
-    shape.lineTo(width / 2, 0);
-    shape.lineTo(0, height);
-    shape.lineTo(-width / 2, 0);
-    return shape;
-  }
-
-  return <group position={position} rotation={rotation}>{wallComponents}</group>;
+      })}
+    </group>
+  );
 }
