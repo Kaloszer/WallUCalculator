@@ -74,7 +74,8 @@ export async function exportData(data: ExportData, options: ExportOptions): Prom
     reportConfig = {}
   } = options;
 
-  const safeFilename = filename.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  // Keep hyphens and underscores so the downloaded name matches what was typed.
+  const safeFilename = filename.replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
 
   switch (format) {
     case 'json':
@@ -201,7 +202,7 @@ async function exportAsExcel(data: ExportData, filename: string): Promise<void> 
  * Export data as PDF report
  */
 async function exportAsPDF(data: ExportData, filename: string, reportConfig: ReportConfig): Promise<void> {
-  const { downloadPDFReport } = await import('./reporting');
+  const { generatePDFReport } = await import('./reporting');
   const reportData: ReportData = {
     components: data.components,
     studWallConfig: data.studWallConfig,
@@ -212,7 +213,8 @@ async function exportAsPDF(data: ExportData, filename: string, reportConfig: Rep
     generatedAt: new Date(data.metadata.exportedAt)
   };
 
-  await downloadPDFReport(reportData, reportConfig, filename);
+  const doc = await generatePDFReport(reportData, reportConfig);
+  doc.save(`${filename}.pdf`);
 }
 
 /**

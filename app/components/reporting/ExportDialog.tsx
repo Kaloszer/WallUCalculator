@@ -70,16 +70,19 @@ export function ExportDialog({
     },
     {
       value: 'csv' as ExportFormat,
+      label: 'CSV',
       icon: FileText,
       description: 'Components table only, compatible with spreadsheet applications'
     },
     {
       value: 'excel' as ExportFormat,
+      label: 'Excel',
       icon: FileSpreadsheet,
       description: 'Multi-sheet workbook with components, calculations, and settings'
     },
     {
       value: 'pdf' as ExportFormat,
+      label: 'PDF',
       icon: Download,
       description: 'Professional PDF report with analysis and recommendations'
     }
@@ -100,7 +103,7 @@ export function ExportDialog({
           <div className="space-y-4">
             <Label>Export format</Label>
             <RadioGroup value={format} onValueChange={(value: string) => setFormat(value as ExportFormat)}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {formats.map((fmt) => {
                   const Icon = fmt.icon;
                   return (
