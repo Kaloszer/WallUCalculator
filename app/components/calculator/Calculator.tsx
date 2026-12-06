@@ -58,8 +58,8 @@ export default function Calculator() {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
-      <div className="-mx-4 min-w-0 max-w-full overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        <TabsList className="w-max shrink-0">
+      <div className="-mx-4 flex min-w-0 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <TabsList className="w-max shrink-0 justify-start">
           {TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value} className="px-3">
               {t.label}
