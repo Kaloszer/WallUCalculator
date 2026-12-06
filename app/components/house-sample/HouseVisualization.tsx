@@ -168,7 +168,7 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
       </div>
 
       <div className="relative h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card">
-        <Canvas shadows camera={{ position: [12, 8, 12], fov: 50 }}>
+        <Canvas shadows={{ type: THREE.PCFShadowMap }} camera={{ position: [12, 8, 12], fov: 50 }}>
           <color attach="background" args={[background]} />
           <hemisphereLight args={["#ffffff", dark ? "#3a4756" : "#8d9aa5", 0.7]} />
           <ambientLight intensity={0.35} />
@@ -185,6 +185,7 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
             shadow-camera-far={60}
             shadow-bias={-0.0004}
             shadow-normalBias={0.02}
+            shadow-radius={4}
           />
           <directionalLight position={[-8, 6, -6]} intensity={0.5} />
 
