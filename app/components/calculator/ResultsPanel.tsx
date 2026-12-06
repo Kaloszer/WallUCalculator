@@ -6,25 +6,11 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { condensingLayers } from '@/lib/calculations/hygrothermal';
 import { useWallCalculator } from './context/WallCalculatorContext';
-import { WallCrossSection } from './WallCrossSection';
-
-const RATINGS = [
-  { max: 0.12, label: 'Passive house level', tone: 'text-success' },
-  { max: 0.18, label: 'Very good', tone: 'text-success' },
-  { max: 0.25, label: 'Good', tone: 'text-success' },
-  { max: 0.35, label: 'Fair', tone: 'text-warning' },
-  { max: 0.6, label: 'Poor', tone: 'text-warning' },
-  { max: Infinity, label: 'Very poor', tone: 'text-destructive' },
-];
-
-export function uValueRating(u: number) {
-  return RATINGS.find((r) => u <= r.max) ?? RATINGS[RATINGS.length - 1];
-}
+import { GradeBadge } from './GradeBadge';
 
 export function ResultsPanel({ onOpenAnalysis }: { onOpenAnalysis: () => void }) {
   const { results, components, conditions, studWallType } = useWallCalculator();
   const { uValue, totalR, thickness, profile, hasLayers } = results;
-  const rating = uValueRating(uValue);
   const wetLayers = condensingLayers(profile);
   const ratePerDay = profile.planes.filter((p) => p.rate > 0).reduce((s, p) => s + p.rate, 0) * 86400 * 1000;
   const mouldRisk = profile.surfaceRH >= 80;
@@ -32,12 +18,8 @@ export function ResultsPanel({ onOpenAnalysis }: { onOpenAnalysis: () => void })
   return (
     <Card className="gap-4 overflow-hidden py-0">
       <CardHeader className="border-b bg-muted/40 py-4">
-        <CardTitle className="text-sm font-medium text-muted-foreground">U-value</CardTitle>
-        <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-semibold tracking-tight tabular-nums">{hasLayers ? uValue.toFixed(3) : '–'}</span>
-          <span className="text-sm text-muted-foreground">W/m²K</span>
-        </div>
-        {hasLayers && <p className={cn('text-sm font-medium', rating.tone)}>{rating.label}</p>}
+        <CardTitle className="sr-only">Result</CardTitle>
+        <GradeBadge uValue={uValue} hasLayers={hasLayers} />
       </CardHeader>
 
       <CardContent className="space-y-5 pb-5">
@@ -51,8 +33,6 @@ export function ResultsPanel({ onOpenAnalysis }: { onOpenAnalysis: () => void })
             <dd className="font-medium tabular-nums">{thickness > 0 ? `${Math.round(thickness)} mm` : '–'}</dd>
           </div>
         </dl>
-
-        <WallCrossSection components={components} />
 
         {studWallType !== 'none' && !components.some((c) => c.hasStuds) && hasLayers && (
           <p className="rounded-md bg-warning/10 px-3 py-2 text-xs text-warning">

@@ -114,6 +114,7 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
 
   return (
     <li
+      id={`layer-row-${component.id}`}
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
@@ -245,7 +246,7 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
   );
 }
 
-function defaultThickness(m: LibraryMaterial): number {
+export function defaultThickness(m: { name: string; isInsulation: boolean }): number {
   if (/barrier|windbreak|membrane|wrap/i.test(m.name)) return 1;
   if (m.isInsulation) return 100;
   return 15;

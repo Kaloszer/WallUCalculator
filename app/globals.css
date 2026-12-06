@@ -122,3 +122,50 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Live wall: heat particles drift from the warm side to the cold side */
+@keyframes heat-flow {
+  0% { transform: translateX(0); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+@keyframes heat-cool {
+  0% { background-color: #fb923c; box-shadow: 0 0 6px 2px rgb(251 146 60 / 0.7); }
+  100% { background-color: #38bdf8; box-shadow: 0 0 6px 2px rgb(56 189 248 / 0.5); }
+}
+.heat-particle {
+  animation: heat-flow linear infinite;
+}
+.heat-particle > span {
+  animation: heat-cool linear infinite;
+  animation-duration: inherit;
+  animation-delay: inherit;
+}
+@keyframes drop-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.drop-bob {
+  animation: drop-bob 1.6s ease-in-out infinite;
+}
+@keyframes pop-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop-in {
+  animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2);
+}
+@keyframes float-up {
+  0% { transform: translateY(4px); opacity: 0; }
+  15% { transform: translateY(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+.float-up {
+  animation: float-up 2.2s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heat-particle, .heat-particle > span, .drop-bob, .pop-in, .float-up { animation: none; }
+}

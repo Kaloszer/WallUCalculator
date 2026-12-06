@@ -75,6 +75,11 @@ interface WallCalculatorContextType {
   setIJoistDepth: (depth: number) => void;
   reorderComponents: (fromIndex: number, toIndex: number) => void;
   loadWall: (wall: SharedWall) => void;
+  setLayers: (layers: Array<Omit<WallComponent, "id"> & { id?: number }>) => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
   loadExampleWall: (example: ExampleWall) => void;
   clearWall: () => void;
   setConditions: (updates: Partial<Conditions>) => void;
@@ -134,7 +139,28 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
   // The provider only renders on the client (the calculator is loaded with ssr: false),
   // so reading localStorage and the URL in the initializer is safe.
   const [initial] = useState(readInitialState);
-  const [components, setComponents] = useState<WallComponent[]>(() => withIds(initial.wall.components));
+  const [history, setHistory] = useState<{ past: WallComponent[][]; present: WallComponent[]; future: WallComponent[][] }>(() => ({
+    past: [],
+    present: withIds(initial.wall.components),
+    future: [],
+  }));
+  const components = history.present;
+  /** Every edit goes through here so it can be undone */
+  const setComponents = useCallback((update: (prev: WallComponent[]) => WallComponent[]) => {
+    setHistory((h) => {
+      const next = update(h.present);
+      if (next === h.present) return h;
+      return { past: [...h.past.slice(-49), h.present], present: next, future: [] };
+    });
+  }, []);
+  const undo = useCallback(() => {
+    setHistory((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h));
+  }, []);
+  const redo = useCallback(() => {
+    setHistory((h) => (h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h));
+  }, []);
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
   const [studWallType, setStudWallType] = useState<StudWallType>(initial.wall.studWallType);
   const [iJoistDepth, setIJoistDepth] = useState(initial.wall.iJoistDepth ?? 200);
   const [conditions, setConditionsState] = useState<Conditions>(initial.conditions);
@@ -165,6 +191,19 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
     }
   }, [components, studWallType, iJoistDepth, conditions, location, climateZone]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" && e.key.toLowerCase() !== "y") return;
+      e.preventDefault();
+      if (e.key.toLowerCase() === "y" || e.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
   const nextId = (list: WallComponent[]) => list.reduce((max, c) => Math.max(max, c.id), 0) + 1;
 
   const addComponent = useCallback(() => {
@@ -173,7 +212,7 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
         ? prev
         : [...prev, { id: nextId(prev), material: '', thickness: 0, conductivity: 0, isInsulation: false, hasStuds: false }]
     );
-  }, []);
+  }, [setComponents]);
 
   const updateComponent = useCallback((id: number, updates: Partial<WallComponent>) => {
     setComponents((prev) =>
@@ -186,11 +225,11 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
         return next;
       })
     );
-  }, []);
+  }, [setComponents]);
 
   const removeComponent = useCallback((id: number) => {
     setComponents((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+  }, [setComponents]);
 
   const duplicateComponent = useCallback((id: number) => {
     setComponents((prev) => {
@@ -200,12 +239,12 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
       const copy = { ...prev[index], id: nextId(prev), hasStuds: false };
       return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)];
     });
-  }, []);
+  }, [setComponents]);
 
   const toggleStuds = useCallback((id: number) => {
     // Only one layer can hold the studs
     setComponents((prev) => prev.map((c) => ({ ...c, hasStuds: c.id === id ? !c.hasStuds : false })));
-  }, []);
+  }, [setComponents]);
 
   const reorderComponents = useCallback((fromIndex: number, toIndex: number) => {
     setComponents((prev) => {
@@ -215,23 +254,38 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
       next.splice(toIndex, 0, moved);
       return next;
     });
-  }, []);
+  }, [setComponents]);
 
   const loadWall = useCallback((wall: SharedWall) => {
-    setComponents(withIds(wall.components));
+    setComponents(() => withIds(wall.components));
     setStudWallType(wall.studWallType);
     if (wall.iJoistDepth) setIJoistDepth(wall.iJoistDepth);
-  }, []);
+  }, [setComponents]);
 
   const loadExampleWall = useCallback(
     (example: ExampleWall) => loadWall({ components: example.components, studWallType: example.studWallType, iJoistDepth: example.iJoistDepth }),
     [loadWall]
   );
 
+  /** Replace the layer list (e.g. applying a suggested upgrade); keeps ids where given */
+  const setLayers = useCallback((layers: Array<Omit<WallComponent, "id"> & { id?: number }>) => {
+    setComponents((prev) => {
+      let id = nextId(prev);
+      const used = new Set<number>();
+      return layers.map((l) => {
+        if (l.id !== undefined && !used.has(l.id)) {
+          used.add(l.id);
+          return { ...l, id: l.id };
+        }
+        return { ...l, id: id++ };
+      });
+    });
+  }, [setComponents]);
+
   const clearWall = useCallback(() => {
-    setComponents([]);
+    setComponents(() => []);
     setStudWallType('none');
-  }, []);
+  }, [setComponents]);
 
   const setConditions = useCallback((updates: Partial<Conditions>) => {
     setConditionsState((prev) => ({ ...prev, ...updates }));
@@ -280,6 +334,11 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
       setIJoistDepth,
       reorderComponents,
       loadWall,
+      setLayers,
+      undo,
+      redo,
+      canUndo,
+      canRedo,
       loadExampleWall,
       clearWall,
       setConditions,
@@ -290,7 +349,7 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
     [
       components, studWallType, iJoistDepth, conditions, location, climate, climateZone, results, loadedFromLink,
       addComponent, updateComponent, removeComponent, duplicateComponent, toggleStuds, reorderComponents,
-      loadWall, loadExampleWall, clearWall, setConditions, setLocation,
+      loadWall, loadExampleWall, clearWall, setConditions, setLocation, setLayers, undo, redo, canUndo, canRedo,
     ]
   );
 

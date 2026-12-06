@@ -44,7 +44,7 @@ export function ProfileCharts() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-2">
+        <CardHeader className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1.5">
             <CardTitle>Vapour pressure (Glaser)</CardTitle>
             <CardDescription>

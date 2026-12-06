@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Building2, Link2 } from "lucide-react"
+import { Building2, Link2, Redo2, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -13,6 +13,10 @@ import { AssemblySetup } from "./AssemblySetup"
 import { AssemblyActions } from "./AssemblyActions"
 import { LayerEditor } from "./LayerEditor"
 import { ResultsPanel } from "./ResultsPanel"
+import { LiveWall } from "./LiveWall"
+import { MaterialPalette } from "./MaterialPalette"
+import { UpgradeSuggestions } from "./UpgradeSuggestions"
+import { MobileScoreBar } from "./GradeBadge"
 import { ConditionsCard } from "./ConditionsCard"
 import { ProfileCharts } from "./ProfileCharts"
 import { AnnualCheck } from "./AnnualCheck"
@@ -45,6 +49,11 @@ export default function Calculator() {
     climateZone,
     setClimateZone,
     loadedFromLink,
+    conditions,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
   } = useWallCalculator()
 
   return (
@@ -59,7 +68,8 @@ export default function Calculator() {
         </TabsList>
       </div>
 
-      <TabsContent value="assembly" className="space-y-6">
+      <TabsContent value="assembly" className="space-y-6 pb-16 lg:pb-0">
+        <MobileScoreBar uValue={results.uValue} hasLayers={results.hasLayers} condensing={results.profile.planes.some((p) => p.rate > 0)} />
         {loadedFromLink && (
           <p className="flex items-center gap-2 rounded-md border bg-accent/50 px-3 py-2 text-sm">
             <Link2 className="size-4 text-primary" />
@@ -67,19 +77,45 @@ export default function Calculator() {
           </p>
         )}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Card>
-            <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1.5">
-                <CardTitle>Layers</CardTitle>
-                <CardDescription>From the room side outwards. Drag to reorder.</CardDescription>
-              </div>
-              <AssemblyActions />
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <AssemblySetup />
-              <LayerEditor />
-            </CardContent>
-          </Card>
+          <div className="min-w-0 space-y-6">
+            <Card className="gap-4">
+              <CardContent>
+                <LiveWall
+                  components={components}
+                  profile={results.profile}
+                  uValue={results.uValue}
+                  layerResistances={results.layerResistances}
+                  insideTemp={conditions.insideTemp}
+                  outsideTemp={conditions.outsideTemp}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1.5">
+                  <CardTitle>Layers</CardTitle>
+                  <CardDescription>From the room side outwards. Drag to reorder.</CardDescription>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex">
+                    <Button variant="ghost" size="icon-sm" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
+                      <Undo2 className="size-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Y)">
+                      <Redo2 className="size-4" />
+                    </Button>
+                  </div>
+                  <AssemblyActions />
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <AssemblySetup />
+                <LayerEditor />
+                <MaterialPalette />
+              </CardContent>
+            </Card>
+            <UpgradeSuggestions />
+          </div>
           <div className="lg:sticky lg:top-20">
             <ResultsPanel onOpenAnalysis={() => setTab("analysis")} />
           </div>
@@ -115,7 +151,7 @@ export default function Calculator() {
 
       <TabsContent value="compliance">
         <Card>
-          <CardHeader className="flex-row flex-wrap items-end justify-between gap-3">
+          <CardHeader className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1.5">
               <CardTitle>Compliance</CardTitle>
               <CardDescription>Checks this wall against the requirements for a climate zone.</CardDescription>
@@ -154,7 +190,7 @@ export default function Calculator() {
 
       <TabsContent value="visualization">
         <Card>
-          <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+          <CardHeader className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1.5">
               <CardTitle>3D view</CardTitle>
               <CardDescription>Drag to rotate. Red planes mark where condensation forms at the design conditions.</CardDescription>
