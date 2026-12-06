@@ -22,11 +22,11 @@ import { buildShareUrl } from '@/lib/utils/sharing';
 import { useWallCalculator } from './context/WallCalculatorContext';
 
 export function AssemblyActions() {
-  const { components, studWallType, iJoistDepth, results, conditions, clearWall } = useWallCalculator();
+  const { components, studWallType, iJoistDepth, results, conditions, clearWall, region } = useWallCalculator();
   const [dialog, setDialog] = useState<'save' | 'share' | 'export' | 'pdf' | 'clear' | null>(null);
   const performance = useMemo(
-    () => calculateThermalPerformance(components, results.hasLayers ? results.totalR : 0),
-    [components, results]
+    () => calculateThermalPerformance(components, results.hasLayers ? results.totalR : 0, region ?? 'US'),
+    [components, results, region]
   );
   const disabled = !results.hasLayers;
 

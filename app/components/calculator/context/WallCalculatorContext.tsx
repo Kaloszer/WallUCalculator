@@ -7,6 +7,7 @@ import { calculateLayerResistances, RSE, RSI } from '@/lib/calculations/rValue';
 import { calculateProfile, dewPoint as calcDewPoint, type HygrothermalProfile } from '@/lib/calculations/hygrothermal';
 import { decodeWall, sanitizeWall, SHARE_PARAM, type SharedWall } from '@/lib/utils/sharing';
 import type { ClimateDataResult } from '@/lib/api/climate';
+import { guessRegion, wallCost, type Region, type WallCost } from '@/lib/calculations/cost';
 import { ClimateZone, DEFAULT_CLIMATE_ZONE } from '@/lib/data/buildingCodes';
 
 export const MAX_LAYERS = 12;
@@ -32,6 +33,7 @@ export const DEFAULT_CONDITIONS: Conditions = { insideTemp: 20, insideRH: 50, ou
 
 interface PersistedState {
   wall: SharedWall;
+  region: Region | null;
   conditions: Conditions;
   location: SelectedLocation | null;
   climateZone: ClimateZone;
@@ -53,10 +55,15 @@ export interface WallResults {
   profile: HygrothermalProfile;
   /** True when at least one layer has a material and thickness */
   hasLayers: boolean;
+  /** Material cost per m², when a price region is set */
+  cost: WallCost | null;
 }
 
 interface WallCalculatorContextType {
   components: WallComponent[];
+  /** Region used for material prices; null hides prices */
+  region: Region | null;
+  setRegion: (region: Region | null) => void;
   studWallType: StudWallType;
   iJoistDepth: number;
   conditions: Conditions;
@@ -97,6 +104,7 @@ function withIds(components: Omit<WallComponent, 'id'>[]): WallComponent[] {
 function readInitialState(): PersistedState & { fromLink: boolean } {
   const fallback: PersistedState = {
     wall: { components: [], studWallType: 'none' },
+    region: guessRegion(),
     conditions: DEFAULT_CONDITIONS,
     location: null,
     climateZone: DEFAULT_CLIMATE_ZONE,
@@ -113,6 +121,7 @@ function readInitialState(): PersistedState & { fromLink: boolean } {
       const loc = raw.location;
       stored = {
         wall: wall ?? fallback.wall,
+        region: raw.region === 'PL' || raw.region === 'US' ? raw.region : raw.region === null ? null : fallback.region,
         conditions: {
           insideTemp: num(c.insideTemp, DEFAULT_CONDITIONS.insideTemp),
           insideRH: num(c.insideRH, DEFAULT_CONDITIONS.insideRH),
@@ -167,6 +176,7 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
   const [location, setLocationState] = useState<SelectedLocation | null>(initial.location);
   const [climate, setClimate] = useState<ClimateDataResult | null>(null);
   const [climateZone, setClimateZone] = useState<ClimateZone>(initial.climateZone);
+  const [region, setRegion] = useState<Region | null>(initial.region);
   const loadedFromLink = initial.fromLink;
 
   // Drop the share parameter from the address bar once it has been read
@@ -180,6 +190,7 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const state: PersistedState = {
       wall: { components: components.map(({ id: _id, ...rest }) => rest), studWallType, iJoistDepth },
+      region,
       conditions,
       location,
       climateZone,
@@ -189,7 +200,7 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
     } catch {
       // Storage full or disabled: the app still works, it just won't remember
     }
-  }, [components, studWallType, iJoistDepth, conditions, location, climateZone]);
+  }, [components, studWallType, iJoistDepth, conditions, location, climateZone, region]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -311,12 +322,15 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
       dewPoint: calcDewPoint(conditions.insideTemp, conditions.insideRH),
       profile: calculateProfile(components, studWallConfig, conditions),
       hasLayers,
+      cost: region && hasLayers ? wallCost(components, region) : null,
     };
-  }, [components, studWallType, iJoistDepth, conditions]);
+  }, [components, studWallType, iJoistDepth, conditions, region]);
 
   const value = useMemo<WallCalculatorContextType>(
     () => ({
       components,
+      region,
+      setRegion,
       studWallType,
       iJoistDepth,
       conditions,
@@ -347,7 +361,7 @@ export function WallCalculatorProvider({ children }: { children: ReactNode }) {
       setClimateZone,
     }),
     [
-      components, studWallType, iJoistDepth, conditions, location, climate, climateZone, results, loadedFromLink,
+      components, region, studWallType, iJoistDepth, conditions, location, climate, climateZone, results, loadedFromLink,
       addComponent, updateComponent, removeComponent, duplicateComponent, toggleStuds, reorderComponents,
       loadWall, loadExampleWall, clearWall, setConditions, setLocation, setLayers, undo, redo, canUndo, canRedo,
     ]

@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 import { condensingLayers } from '@/lib/calculations/hygrothermal';
 import { useWallCalculator } from './context/WallCalculatorContext';
 import { GradeBadge } from './GradeBadge';
+import { formatMoney } from '@/lib/calculations/cost';
 
 export function ResultsPanel({ onOpenAnalysis }: { onOpenAnalysis: () => void }) {
-  const { results, components, conditions, studWallType } = useWallCalculator();
+  const { results, components, conditions, studWallType, region } = useWallCalculator();
   const { uValue, totalR, thickness, profile, hasLayers } = results;
   const wetLayers = condensingLayers(profile);
   const ratePerDay = profile.planes.filter((p) => p.rate > 0).reduce((s, p) => s + p.rate, 0) * 86400 * 1000;
@@ -32,6 +33,19 @@ export function ResultsPanel({ onOpenAnalysis }: { onOpenAnalysis: () => void })
             <dt className="text-muted-foreground">Thickness</dt>
             <dd className="font-medium tabular-nums">{thickness > 0 ? `${Math.round(thickness)} mm` : '–'}</dd>
           </div>
+          {results.cost && region && (
+            <div className="col-span-2">
+              <dt className="text-muted-foreground">Materials</dt>
+              <dd className="font-medium tabular-nums">
+                {results.cost.approximate ? 'about ' : ''}
+                {formatMoney(results.cost.total, region)} per m²
+              </dd>
+              <dd className="text-xs text-muted-foreground">
+                Retail prices, material only
+                {results.cost.unpriced > 0 && `, ${results.cost.unpriced} layer${results.cost.unpriced > 1 ? 's' : ''} not priced`}
+              </dd>
+            </div>
+          )}
         </dl>
 
         {studWallType !== 'none' && !components.some((c) => c.hasStuds) && hasLayers && (

@@ -12,10 +12,11 @@ import { determineClimateZoneFromTemperature } from '@/lib/constants/climateZone
 
 interface OpenMeteoDailyData {
   time: string[];
-  temperature_2m_max: number[];
-  temperature_2m_min: number[];
-  temperature_2m_mean: number[];
-  relative_humidity_2m_mean: number[];
+  // The archive returns null for days it has no data for yet
+  temperature_2m_max: (number | null)[];
+  temperature_2m_min: (number | null)[];
+  temperature_2m_mean: (number | null)[];
+  relative_humidity_2m_mean: (number | null)[];
 }
 
 interface OpenMeteoResponse {
@@ -95,8 +96,9 @@ export async function getClimateData(lat: number, lon: number): Promise<ClimateD
 /** Fetch climate data from Open-Meteo using the past year of historical data. */
 async function fetchClimateDataFromAPI(lat: number, lon: number): Promise<ClimateDataResult> {
   // Use 3 years of history so monthly normals are stable (still a single request).
-  const endDate = new Date();
-  const startDate = new Date();
+  // The archive lags a few days behind, so stop a week ago
+  const endDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const startDate = new Date(endDate);
   startDate.setFullYear(startDate.getFullYear() - 3);
 
   const startDateStr = startDate.toISOString().split('T')[0];
@@ -117,6 +119,7 @@ async function fetchClimateDataFromAPI(lat: number, lon: number): Promise<Climat
 
   const data: OpenMeteoResponse = await response.json();
   const metrics = calculateClimateMetrics(data.daily);
+  if (!metrics) throw new Error('Open-Meteo returned no usable data for this location');
   const climateZone = determineClimateZoneFromTemperature(metrics.hdd18, metrics.cdd18);
 
   return {
@@ -142,9 +145,14 @@ function calculateClimateMetrics(daily: OpenMeteoDailyData) {
   const monthHumiditySum = new Array(12).fill(0);
   const monthCount = new Array(12).fill(0);
 
+  let count = 0;
   for (let i = 0; i < daily.time.length; i++) {
     const avgTemp = daily.temperature_2m_mean[i];
     const humidity = daily.relative_humidity_2m_mean[i];
+    const min = daily.temperature_2m_min[i];
+    const max = daily.temperature_2m_max[i];
+    if (avgTemp == null || humidity == null || min == null || max == null) continue;
+    count++;
 
     if (avgTemp < 18) {
       hdd18Sum += 18 - avgTemp;
@@ -154,8 +162,8 @@ function calculateClimateMetrics(daily: OpenMeteoDailyData) {
 
     tempSum += avgTemp;
     humiditySum += humidity;
-    minTemps.push(daily.temperature_2m_min[i]);
-    maxTemps.push(daily.temperature_2m_max[i]);
+    minTemps.push(min);
+    maxTemps.push(max);
 
     // daily.time[i] is an ISO date "YYYY-MM-DD"
     const monthIndex = Number(daily.time[i].slice(5, 7)) - 1;
@@ -172,12 +180,12 @@ function calculateClimateMetrics(daily: OpenMeteoDailyData) {
     avgHumidity: monthCount[m] ? Math.round(monthHumiditySum[m] / monthCount[m]) : 0,
   }));
 
+  if (count === 0) return null;
   minTemps.sort((a, b) => a - b);
   maxTemps.sort((a, b) => a - b);
 
   const winterDesignTemp = minTemps[Math.floor(minTemps.length * 0.01)];
   const summerDesignTemp = maxTemps[Math.floor(maxTemps.length * 0.99)];
-  const count = daily.time.length;
   // Normalize cumulative degree-days to a per-year figure (window may span multiple years).
   const years = Math.max(count / 365.25, 1 / 365.25);
 

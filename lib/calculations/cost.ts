@@ -1,186 +1,133 @@
 /**
- * Cost Calculations
- *
- * Calculates material costs and cost effectiveness metrics
- * for wall assemblies.
+ * Material cost per m² of wall, from the regional price list in
+ * lib/data/regionalMaterials.ts. Built-in generic materials are priced with a
+ * typical product of the same kind, and flagged as such.
  */
 
-import { WallComponent, ThermalPerformance } from '../types/domain';
-import { getMaterialByName } from '../constants/materials';
+import { MATERIALS as REGIONAL, REGIONS, priceFor, type Material, type Region } from '../data/regionalMaterials';
 
-/**
- * Calculate cost of a single wall component
- *
- * @param component - Wall component to calculate cost for
- * @returns Cost in currency per square meter
- *
- * Formula: Cost = cost_per_mm_per_m² × thickness_mm
- */
-export function calculateComponentCost(component: WallComponent | Omit<WallComponent, 'id'>): number {
-  const material = getMaterialByName(component.material);
-  if (!material) return 0;
+export type { Region };
+export { REGIONS };
 
-  return material.cost * component.thickness;
+/** Typical regional products standing in for the built-in generic materials, first priced one wins */
+const STAND_INS: Record<string, string[]> = {
+  Brick: ['solid-clay-brick', 'brick-veneer'],
+  Concrete: ['reinforced-concrete'],
+  'Gypsum Board': ['gypsum-board'],
+  Plywood: ['plywood'],
+  OSB: ['osb-3'],
+  'Wood Fibre Board': ['wood-fibre-board-therm'],
+  Plaster: ['gypsum-plaster', 'cement-render'],
+  'Mineral Wool λ0.036': ['mineral-wool-roll-037', 'mineral-wool-batt-us-r15'],
+  'Mineral Wool λ0.034': ['mineral-wool-roll-035', 'mineral-wool-batt-us-r15'],
+  'Insulation Foam': ['pir-board-pl', 'pir-board-us'],
+  'Cellulose Insulation': ['cellulose-blown'],
+  Fiberglass: ['glass-wool-roll-038', 'glass-wool-batt-r13-us'],
+  'XPS Foam': ['xps-034', 'xps-us-r5'],
+  'EPS Foam': ['eps-040', 'eps-board-us'],
+  'Service Space': ['glass-wool-roll-038', 'glass-wool-batt-r13-us'],
+  Windbreak: ['breather-membrane'],
+  'Vapour Barrier': ['pe-vapour-barrier'],
+  Vinyl: ['vinyl-siding'],
+};
+
+const byId = new Map(REGIONAL.map((m) => [m.id, m]));
+const byName = new Map(REGIONAL.map((m) => [m.name, m]));
+
+export interface LayerCost {
+  price: number;
+  currency: string;
+  /** True when the price is a retailer estimate rather than a listed price */
+  estimate: boolean;
+  /** Set when a typical product stood in for a generic material */
+  standIn?: string;
 }
 
-/**
- * Calculate total cost of wall assembly
- *
- * @param components - Array of wall components
- * @returns Total cost per square meter
- */
-export function calculateTotalCost(components: Array<WallComponent | Omit<WallComponent, 'id'>>): number {
-  return components.reduce((sum, comp) => sum + calculateComponentCost(comp), 0);
+/** The regional product used to price a layer, if any */
+export function pricedProduct(materialName: string, region: Region): { product: Material; standIn: boolean } | null {
+  const direct = byName.get(materialName);
+  if (direct?.prices[region]?.pricePerM2) return { product: direct, standIn: false };
+  for (const id of STAND_INS[materialName] ?? []) {
+    const m = byId.get(id);
+    if (m?.prices[region]?.pricePerM2) return { product: m, standIn: true };
+  }
+  return null;
 }
 
-/**
- * Calculate cost effectiveness of a component
- *
- * Cost effectiveness measures how much thermal resistance
- * you get per dollar spent. Higher is better.
- *
- * @param component - Wall component
- * @param rValue - R-value of the component
- * @returns Cost effectiveness ratio (m²K/W per $)
- *
- * Formula: Cost_Effectiveness = R_Value / Cost
- */
-export function calculateCostEffectiveness(component: WallComponent, rValue: number): number {
-  const cost = calculateComponentCost(component);
-  if (cost === 0) return 0;
-
-  return rValue / cost;
+export function layerCost(layer: { material: string; thickness: number }, region: Region): LayerCost | null {
+  if (!layer.material || !(layer.thickness > 0)) return null;
+  const found = pricedProduct(layer.material, region);
+  if (!found) return null;
+  const { product, standIn } = found;
+  // Membranes are sold by area: their price doesn't depend on the thickness typed in
+  const thickness = product.category === 'membrane' ? product.typicalThicknessesMm[0] : layer.thickness;
+  const p = priceFor(product, region, thickness);
+  if (!p) return null;
+  return {
+    price: p.price,
+    currency: p.currency,
+    estimate: product.prices[region]?.confidence !== 'listed' || standIn,
+    standIn: standIn ? product.name : undefined,
+  };
 }
 
-/**
- * Calculate comprehensive thermal performance metrics
- *
- * @param components - Array of wall components
- * @param totalRValue - Total thermal resistance
- * @returns Complete performance metrics
- */
+export interface WallCost {
+  total: number;
+  currency: string;
+  symbol: string;
+  perLayer: (LayerCost | null)[];
+  /** Layers that have a material but no price */
+  unpriced: number;
+  /** Some of the total comes from estimates or stand-in products */
+  approximate: boolean;
+}
+
+export function wallCost(layers: { material: string; thickness: number }[], region: Region): WallCost {
+  const perLayer = layers.map((l) => layerCost(l, region));
+  const info = REGIONS[region];
+  return {
+    total: perLayer.reduce((s, c) => s + (c?.price ?? 0), 0),
+    currency: info.currency,
+    symbol: info.currencySymbol,
+    perLayer,
+    unpriced: layers.filter((l, i) => l.material && l.thickness > 0 && !perLayer[i]).length,
+    approximate: perLayer.some((c) => c?.estimate),
+  };
+}
+
+export function formatMoney(value: number, region: Region): string {
+  const { currencySymbol } = REGIONS[region];
+  const rounded = Math.abs(value) >= 100 ? Math.round(value) : Math.round(value * 10) / 10;
+  const text = rounded.toLocaleString(region === 'PL' ? 'pl-PL' : 'en-US');
+  return region === 'PL' ? `${text} ${currencySymbol}` : `${currencySymbol}${text}`;
+}
+
+/** Guess a region from the browser language; null means no prices until the user picks one */
+export function guessRegion(): Region | null {
+  if (typeof navigator === 'undefined') return null;
+  const lang = navigator.language || '';
+  if (/^pl/i.test(lang)) return 'PL';
+  if (/^en-US$/i.test(lang)) return 'US';
+  return null;
+}
+
+/** Total material cost per m² in the region's currency (unpriced layers count as 0) */
+export function calculateTotalCost(layers: { material: string; thickness: number }[], region: Region = 'US'): number {
+  return wallCost(layers, region).total;
+}
+
+/** Summary used by saved assemblies and reports */
 export function calculateThermalPerformance(
-  components: WallComponent[],
-  totalRValue: number
-): ThermalPerformance {
-  const totalCost = calculateTotalCost(components);
-  const uValue = totalRValue > 0 ? 1 / totalRValue : 0;
-
-  // Average cost effectiveness across all components
-  const componentCosts = components.map(comp => {
-    const rValue = comp.conductivity > 0
-      ? (comp.thickness / 1000) / comp.conductivity
-      : 0;
-    return calculateComponentCost(comp) > 0
-      ? rValue / calculateComponentCost(comp)
-      : 0;
-  });
-
-  const averageCostEffectiveness = componentCosts.length > 0
-    ? componentCosts.reduce((sum, val) => sum + val, 0) / componentCosts.length
-    : 0;
-
+  layers: { material: string; thickness: number }[],
+  totalRValue: number,
+  region: Region = 'US'
+): { totalRValue: number; uValue: number; totalCost: number; costEffectiveness: number } {
+  const totalCost = calculateTotalCost(layers, region);
   return {
     totalRValue,
-    uValue,
+    uValue: totalRValue > 0 ? 1 / totalRValue : 0,
     totalCost,
-    costEffectiveness: averageCostEffectiveness
-  };
-}
-
-/**
- * Calculate ROI for insulation upgrade
- *
- * @param currentCost - Cost of current wall per m²
- * @param upgradeCost - Cost of upgrade per m²
- * @param energySavings - Annual energy savings per m²
- * @param years - Years to calculate ROI over
- * @returns ROI percentage and payback period in years
- */
-export function calculateInsulationROI(
-  currentCost: number,
-  upgradeCost: number,
-  energySavings: number,
-  years: number = 10
-): { roi: number; paybackYears: number } {
-  const additionalCost = upgradeCost - currentCost;
-  const totalSavings = energySavings * years;
-
-  const roi = additionalCost > 0 ? ((totalSavings - additionalCost) / additionalCost) * 100 : 0;
-  const paybackYears = energySavings > 0 ? additionalCost / energySavings : 0;
-
-  return {
-    roi,
-    paybackYears
-  };
-}
-
-/**
- * Calculate cost breakdown by material type
- *
- * @param components - Array of wall components
- * @returns Object mapping material types to their costs
- */
-export function calculateCostBreakdown(components: WallComponent[]): Record<string, number> {
-  const breakdown: Record<string, number> = {};
-
-  for (const component of components) {
-    const cost = calculateComponentCost(component);
-    const material = component.material;
-
-    if (breakdown[material]) {
-      breakdown[material] += cost;
-    } else {
-      breakdown[material] = cost;
-    }
-  }
-
-  return breakdown;
-}
-
-/**
- * Calculate percentage cost contribution of each component
- *
- * @param components - Array of wall components
- * @returns Array of percentages corresponding to each component
- */
-export function calculateCostContributions(components: WallComponent[]): number[] {
-  const totalCost = calculateTotalCost(components);
-
-  if (totalCost === 0) return components.map(() => 0);
-
-  return components.map(comp => {
-    const componentCost = calculateComponentCost(comp);
-    return (componentCost / totalCost) * 100;
-  });
-}
-
-/**
- * Estimate heating/cooling cost based on U-value
- *
- * @param uValue - Thermal transmittance in W/m²K
- * @param heatingDegreeDays - Annual heating degree days for location
- * @param coolingDegreeDays - Annual cooling degree days for location
- * @param energyCost - Energy cost per kWh
- * @param wallArea - Wall area in square meters
- * @returns Estimated annual heating and cooling costs
- */
-export function estimateEnergyCosts(
-  uValue: number,
-  heatingDegreeDays: number = 3000,
-  coolingDegreeDays: number = 500,
-  energyCost: number = 0.15, // $/kWh
-  wallArea: number = 100 // m²
-): { heatingCost: number; coolingCost: number; totalCost: number } {
-  const heatingLoad = uValue * heatingDegreeDays * 24; // kWh/m²/year
-  const coolingLoad = uValue * coolingDegreeDays * 24; // kWh/m²/year
-
-  const heatingCost = (heatingLoad * wallArea * energyCost) / 1000; // Convert to $
-  const coolingCost = (coolingLoad * wallArea * energyCost * 1.2) / 1000; // 1.2x for cooling efficiency
-
-  return {
-    heatingCost,
-    coolingCost,
-    totalCost: heatingCost + coolingCost
+    // m²K/W per 100 units of currency
+    costEffectiveness: totalCost > 0 ? (totalRValue / totalCost) * 100 : 0,
   };
 }

@@ -6,10 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { StudWallType } from '@/lib/types/domain';
 import { IJOIST_DEPTHS } from '@/lib/constants/studWalls';
 import { exampleWalls } from './types';
+import type { Region } from '@/lib/calculations/cost';
 import { useWallCalculator } from './context/WallCalculatorContext';
 
 export function AssemblySetup() {
-  const { loadExampleWall, studWallType, setStudWallType, iJoistDepth, setIJoistDepth, results } = useWallCalculator();
+  const { loadExampleWall, studWallType, setStudWallType, iJoistDepth, setIJoistDepth, results, region, setRegion } = useWallCalculator();
   const config = results.studWallConfig;
 
   return (
@@ -29,6 +30,21 @@ export function AssemblySetup() {
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-1">
+          <label htmlFor="price-region" className="text-xs font-medium text-muted-foreground">
+            Prices
+          </label>
+          <Select value={region ?? 'off'} onValueChange={(v) => setRegion(v === 'off' ? null : (v as Region))}>
+            <SelectTrigger id="price-region" className="h-9 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="PL">Poland (zł)</SelectItem>
+              <SelectItem value="US">United States ($)</SelectItem>
+              <SelectItem value="off">No prices</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <div className="grid gap-1">
           <label htmlFor="stud-type" className="text-xs font-medium text-muted-foreground">
             Framing

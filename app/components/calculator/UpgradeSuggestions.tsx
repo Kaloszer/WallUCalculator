@@ -8,13 +8,14 @@ import { cn } from '@/lib/utils';
 import { gradeFor, suggestUpgrades, type Upgrade } from '@/lib/calculations/upgrades';
 import { useWallCalculator } from './context/WallCalculatorContext';
 import { gradeStyle } from './GradeBadge';
+import { formatMoney, wallCost, type Region } from '@/lib/calculations/cost';
 
 /**
  * Concrete changes that would make this wall better, each one already calculated.
  * Apply swaps the layers in; undo puts them back.
  */
 export function UpgradeSuggestions() {
-  const { components, results, conditions, setLayers, undo, canUndo } = useWallCalculator();
+  const { components, results, conditions, setLayers, undo, canUndo, region } = useWallCalculator();
   // "pending" until the applied layers arrive, then "shown" until the next edit
   const [applied, setApplied] = useState<"pending" | "shown" | null>(null);
   const [seen, setSeen] = useState(components);
@@ -65,6 +66,7 @@ export function UpgradeSuggestions() {
               <UpgradeCard
                 key={u.id}
                 upgrade={u}
+                region={region}
                 onApply={() => {
                   setLayers(u.layers);
                   setApplied("pending");
@@ -78,13 +80,21 @@ export function UpgradeSuggestions() {
   );
 }
 
-function UpgradeCard({ upgrade, onApply }: { upgrade: Upgrade; onApply: () => void }) {
+function UpgradeCard({ upgrade, region, onApply }: { upgrade: Upgrade; region: Region | null; onApply: () => void }) {
+  const { components: current } = useWallCalculator();
   const { before, after, kind } = upgrade;
   const gBefore = gradeFor(before.uValue).current;
   const gAfter = gradeFor(after.uValue).current;
   const dU = after.uValue - before.uValue;
   const moisture = kind === 'moisture';
   const Icon = moisture ? Droplets : Flame;
+  let extraCost: number | null = null;
+  if (region) {
+    const before = wallCost(current, region);
+    const after = wallCost(upgrade.layers, region);
+    // Only show a number when every changed layer could be priced
+    if (after.unpriced <= before.unpriced) extraCost = after.total - before.total;
+  }
 
   return (
     <li
@@ -132,6 +142,12 @@ function UpgradeCard({ upgrade, onApply }: { upgrade: Upgrade; onApply: () => vo
             <GradeChip grade={gBefore.grade} />
             <ArrowRight className="size-3 text-muted-foreground" />
             <GradeChip grade={gAfter.grade} />
+          </span>
+        )}
+        {region && extraCost !== null && Math.abs(extraCost) >= 0.5 && (
+          <span className="rounded-full bg-muted px-2 py-0.5 font-medium tabular-nums text-muted-foreground" title="Material cost per m² of wall, retail">
+            {extraCost > 0 ? '+' : '−'}
+            {formatMoney(Math.abs(extraCost), region)}/m²
           </span>
         )}
         <Button size="sm" className="ml-auto h-7" onClick={onApply}>

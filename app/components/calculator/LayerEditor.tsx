@@ -19,8 +19,8 @@ import { getComponentColor } from './utils/visualizationHelpers';
 const GRID = 'md:grid-cols-[1.75rem_minmax(0,1fr)_6.5rem_6rem_6rem_4.5rem_6.5rem]';
 
 export function LayerEditor() {
-  const { components, reorderComponents, addComponent, studWallType, results } = useWallCalculator();
-  const library = useMaterialLibrary();
+  const { components, reorderComponents, addComponent, studWallType, results, region } = useWallCalculator();
+  const library = useMaterialLibrary(region);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -108,7 +108,7 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
 
   const name = component.material || `Layer ${index + 1}`;
   const known = library.some((m) => m.name === component.material);
-  const groups = ['Common', 'Material database'] as const;
+  const groups = [...new Set(library.map((m) => m.group))];
   const blank = !component.material || !(component.thickness > 0);
   const condensing = results.profile.planes.some((p) => p.rate > 0 && p.layer === index);
 
@@ -146,7 +146,7 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
               conductivity: m.conductivity,
               vaporResistance: m.vaporResistance,
               isInsulation: m.isInsulation,
-              thickness: component.thickness > 0 ? component.thickness : defaultThickness(m),
+              thickness: component.thickness > 0 ? component.thickness : (m.thickness ?? defaultThickness(m)),
             });
           }}
         >
