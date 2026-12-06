@@ -38,7 +38,7 @@ export function ExportDialog({
   const [filename, setFilename] = useState('wall-assembly-export');
   const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     setIsExporting(true);
     try {
       const data: ExportData = createExportData(
@@ -48,7 +48,7 @@ export function ExportDialog({
         environmental
       );
 
-      exportData(data, {
+      await exportData(data, {
         format,
         filename
       });

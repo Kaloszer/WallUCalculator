@@ -36,10 +36,10 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
 
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setIsGenerating(true);
     try {
-      downloadPDFReport(reportData, config, config.projectName || 'wall-assembly-report');
+      await downloadPDFReport(reportData, config, config.projectName || 'wall-assembly-report');
       onOpenChange(false);
     } catch (error) {
       console.error('Failed to generate report:', error);
