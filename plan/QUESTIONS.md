@@ -22,5 +22,6 @@ DONE task 3: f8e0ba4 fixes from review
 - House page: zoom always moved toward the house centre. Added zoomToCursor to its OrbitControls, keeping the min/max distance limits.
 
 DONE task 4: 7a7be08 mobile overflow, theme colours and chart theming sweep
+DONE task 4: da75273 tab row left-aligned when it overflows, assembly plural fixed
 ALL DONE
 
