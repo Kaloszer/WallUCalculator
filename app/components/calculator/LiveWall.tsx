@@ -138,6 +138,8 @@ export function LiveWall({ components, profile, uValue, layerResistances, inside
                   }}
                 />
               )}
+              {/* Invisible hit area so thin layers stay tappable on touch screens */}
+              <span aria-hidden className="absolute inset-y-0 -left-2 -right-2 hidden pointer-coarse:block" />
             </button>
           ))}
         </div>

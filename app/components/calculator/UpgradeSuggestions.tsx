@@ -150,7 +150,7 @@ function UpgradeCard({ upgrade, region, onApply }: { upgrade: Upgrade; region: R
             {formatMoney(Math.abs(extraCost), region)}/m²
           </span>
         )}
-        <Button size="sm" className="ml-auto h-7" onClick={onApply}>
+        <Button size="sm" className="ml-auto h-7 pointer-coarse:h-10" onClick={onApply}>
           Apply
         </Button>
       </div>

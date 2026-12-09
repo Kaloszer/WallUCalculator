@@ -189,12 +189,12 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
             aria-pressed={!!component.hasStuds}
             aria-label={component.hasStuds ? `Remove studs from ${name}` : `Put studs in ${name}`}
             title={component.hasStuds ? 'Studs run through this layer' : 'Studs run through this layer?'}
-            className={cn(component.hasStuds && 'text-primary')}
+            className={cn(component.hasStuds && 'text-primary', 'pointer-coarse:size-10')}
           >
             <Columns3 className="size-4" />
           </Button>
         )}
-        <Button variant="ghost" size="icon-sm" onClick={() => duplicateComponent(component.id)} aria-label={`Duplicate ${name}`} title="Duplicate">
+        <Button variant="ghost" size="icon-sm" className="pointer-coarse:size-10" onClick={() => duplicateComponent(component.id)} aria-label={`Duplicate ${name}`} title="Duplicate">
           <Copy className="size-4" />
         </Button>
         <Button
@@ -203,7 +203,7 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
           onClick={() => removeComponent(component.id)}
           aria-label={`Remove ${name}`}
           title="Remove"
-          className="text-muted-foreground hover:text-destructive"
+          className="text-muted-foreground hover:text-destructive pointer-coarse:size-10"
         >
           <Trash2 className="size-4" />
         </Button>
