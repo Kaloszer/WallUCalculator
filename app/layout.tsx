@@ -16,13 +16,29 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+const SITE_URL = "https://kaloszer.github.io/WallUCalculator/";
+const SITE_DESCRIPTION =
+  "Calculate the U-value of a wall assembly per ISO 6946 and check it for interstitial condensation with the Glaser method (ISO 13788).";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Wall U-Value Calculator",
     template: "%s · Wall U-Value Calculator",
   },
-  description:
-    "Calculate the U-value of a wall assembly per ISO 6946 and check it for interstitial condensation with the Glaser method (ISO 13788).",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Wall U-Value Calculator",
+    title: "Wall U-Value Calculator",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Wall U-Value Calculator",
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
