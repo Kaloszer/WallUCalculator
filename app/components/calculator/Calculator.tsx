@@ -117,10 +117,14 @@ export default function Calculator() {
                   <AssemblySetup />
                 </div>
                 <LayerEditor />
-                <MaterialPalette />
+                <div className="print:hidden">
+                  <MaterialPalette />
+                </div>
               </CardContent>
             </Card>
-            <UpgradeSuggestions />
+            <div className="print:hidden">
+              <UpgradeSuggestions />
+            </div>
           </div>
           <div className="lg:sticky lg:top-20">
             <ResultsPanel onOpenAnalysis={() => setTab("analysis")} />

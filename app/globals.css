@@ -215,4 +215,25 @@
   li {
     break-inside: avoid;
   }
+
+  /* Layer rows: give the material name its full width and let the fields wrap */
+  li[id^="layer-row-"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  li[id^="layer-row-"] > div:last-child {
+    grid-column: auto !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  li[id^="layer-row-"] [data-slot="select-trigger"] {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+  }
+
+  li[id^="layer-row-"] [data-slot="select-trigger"] svg {
+    display: none;
+  }
 }
