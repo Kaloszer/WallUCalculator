@@ -46,3 +46,6 @@ DONE task 4 follow-up: 4033291 format labels, mobile grid and typed filename for
 ALL DONE
 
 ## Round 4 (plan/round4-plan.md)
+
+DONE task 1: 7f9b9ce link previews, robots and sitemap
+NOTE task 1: Next writes the generated metadata image as out/opengraph-image (no file extension, PNG content from the route's contentType export). og:image in every page head is the absolute /WallUCalculator URL.
