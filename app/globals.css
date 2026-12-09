@@ -169,3 +169,71 @@
 @media (prefers-reduced-motion: reduce) {
   .heat-particle, .heat-particle > span, .drop-bob, .pop-in, .float-up { animation: none; }
 }
+
+/* Print: a clean, light summary of the wall and its result */
+@media print {
+  /* Force the light palette regardless of the active theme */
+  :root,
+  .dark {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 94%;
+    --secondary-foreground: 222 47% 15%;
+    --muted: 214 32% 95%;
+    --muted-foreground: 215 16% 35%;
+    --accent: 214 60% 95%;
+    --accent-foreground: 222 47% 15%;
+    --border: 214 28% 82%;
+    --input: 214 28% 82%;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Controls never belong in the printed summary */
+  [data-slot="button"],
+  [aria-label^="Reorder"] {
+    display: none !important;
+  }
+
+  /* Keep cards and layer rows whole across pages */
+  [data-slot="card"],
+  li {
+    break-inside: avoid;
+  }
+
+  /* Layer rows: give the material name its full width and let the fields wrap */
+  li[id^="layer-row-"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  li[id^="layer-row-"] > div:last-child {
+    grid-column: auto !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  li[id^="layer-row-"] [data-slot="select-trigger"] {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+  }
+
+  li[id^="layer-row-"] [data-slot="select-trigger"] svg {
+    display: none;
+  }
+}

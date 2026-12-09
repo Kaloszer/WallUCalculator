@@ -3,6 +3,7 @@ import CalculatorApp from "./CalculatorApp";
 
 export const metadata: Metadata = {
   title: "Calculator",
+  description: "Add layers, set the conditions and check moisture, compliance and cost for your wall assembly.",
 };
 
 export default function CalculatorPage() {

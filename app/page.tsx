@@ -1,5 +1,10 @@
 import { Calculator, CloudRain, ShieldCheck, GitCompare } from 'lucide-react';
+import type { Metadata } from 'next';
 import { ExplodedWallView } from './components/ExplodedWallView';
+
+export const metadata: Metadata = {
+  description: 'Build a wall layer by layer and see its U-value and condensation risk at a glance.',
+};
 
 const features = [
   {

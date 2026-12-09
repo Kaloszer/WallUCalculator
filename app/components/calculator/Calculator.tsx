@@ -58,7 +58,7 @@ export default function Calculator() {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
-      <div className="-mx-4 flex min-w-0 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div className="-mx-4 flex min-w-0 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 print:hidden">
         <TabsList className="w-max shrink-0 justify-start">
           {TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value} className="px-3">
@@ -69,7 +69,9 @@ export default function Calculator() {
       </div>
 
       <TabsContent value="assembly" className="space-y-6 pb-16 lg:pb-0">
-        <MobileScoreBar uValue={results.uValue} hasLayers={results.hasLayers} condensing={results.profile.planes.some((p) => p.rate > 0)} />
+        <div className="print:hidden">
+          <MobileScoreBar uValue={results.uValue} hasLayers={results.hasLayers} condensing={results.profile.planes.some((p) => p.rate > 0)} />
+        </div>
         {loadedFromLink && (
           <p className="flex items-center gap-2 rounded-md border bg-accent/50 px-3 py-2 text-sm">
             <Link2 className="size-4 text-primary" />
@@ -80,14 +82,16 @@ export default function Calculator() {
           <div className="min-w-0 space-y-6">
             <Card className="gap-4">
               <CardContent>
-                <LiveWall
-                  components={components}
-                  profile={results.profile}
-                  uValue={results.uValue}
-                  layerResistances={results.layerResistances}
-                  insideTemp={conditions.insideTemp}
-                  outsideTemp={conditions.outsideTemp}
-                />
+                <div className="print:hidden">
+                  <LiveWall
+                    components={components}
+                    profile={results.profile}
+                    uValue={results.uValue}
+                    layerResistances={results.layerResistances}
+                    insideTemp={conditions.insideTemp}
+                    outsideTemp={conditions.outsideTemp}
+                  />
+                </div>
               </CardContent>
             </Card>
             <Card>
@@ -96,7 +100,7 @@ export default function Calculator() {
                   <CardTitle>Layers</CardTitle>
                   <CardDescription>From the room side outwards. Drag to reorder.</CardDescription>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 print:hidden">
                   <div className="flex">
                     <Button variant="ghost" size="icon-sm" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
                       <Undo2 className="size-4" />
@@ -109,12 +113,18 @@ export default function Calculator() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
-                <AssemblySetup />
+                <div className="print:hidden">
+                  <AssemblySetup />
+                </div>
                 <LayerEditor />
-                <MaterialPalette />
+                <div className="print:hidden">
+                  <MaterialPalette />
+                </div>
               </CardContent>
             </Card>
-            <UpgradeSuggestions />
+            <div className="print:hidden">
+              <UpgradeSuggestions />
+            </div>
           </div>
           <div className="lg:sticky lg:top-20">
             <ResultsPanel onOpenAnalysis={() => setTab("analysis")} />
@@ -203,7 +213,9 @@ export default function Calculator() {
             </Button>
           </CardHeader>
           <CardContent>
-            <WallVisualization3D components={components} studWallConfig={results.studWallConfig} profile={results.profile} />
+            <div className="print:hidden">
+              <WallVisualization3D components={components} studWallConfig={results.studWallConfig} profile={results.profile} />
+            </div>
           </CardContent>
         </Card>
       </TabsContent>

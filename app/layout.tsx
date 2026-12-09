@@ -16,13 +16,40 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+const SITE_URL = "https://kaloszer.github.io/WallUCalculator/";
+const BASE_PATH = process.env.NODE_ENV === "production" ? "/WallUCalculator" : "";
+const SITE_DESCRIPTION =
+  "Calculate the U-value of a wall assembly per ISO 6946 and check it for interstitial condensation with the Glaser method (ISO 13788).";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Wall U-Value Calculator",
     template: "%s · Wall U-Value Calculator",
   },
-  description:
-    "Calculate the U-value of a wall assembly per ISO 6946 and check it for interstitial condensation with the Glaser method (ISO 13788).",
+  description: SITE_DESCRIPTION,
+  icons: {
+    icon: [
+      { url: `${BASE_PATH}/favicon.ico`, sizes: "any", type: "image/x-icon" },
+      { url: `${BASE_PATH}/icon-192.png`, sizes: "192x192", type: "image/png" },
+      { url: `${BASE_PATH}/icon-512.png`, sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Wall U-Value Calculator",
+    title: "Wall U-Value Calculator",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    images: [{ url: "og.png", width: 1200, height: 630, alt: "Wall U-Value Calculator" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Wall U-Value Calculator",
+    description: SITE_DESCRIPTION,
+    images: ["og.png"],
+  },
 };
 
 export const viewport: Viewport = {

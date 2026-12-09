@@ -44,3 +44,15 @@ DONE task 3: e54e8c7 sentence case for labels in the comparison, materials, clim
 DONE task 4: c4b3e39 accessible names for the 3D canvases and an orbit hint under the wall and house views
 DONE task 4 follow-up: 4033291 format labels, mobile grid and typed filename for exports
 ALL DONE
+
+## Round 4 (plan/round4-plan.md)
+
+DONE task 1: 7f9b9ce link previews, robots and sitemap
+NOTE task 1: Next writes the generated metadata image as out/opengraph-image (no file extension, PNG content from the route's contentType export). og:image in every page head is the absolute /WallUCalculator URL.
+DONE task 2: a89c983 web app manifest and generated icons
+DONE task 3: e225407 styled not found page
+DONE task 4: 3dc285e print styles for a clean wall summary
+ALL DONE
+DONE task 1 follow-up: e65a290 generated images served as og.png, icon-192.png, icon-512.png and apple-touch-icon.png with base-pathed links
+DONE task 4 follow-up: 0679057 print layout of the layer rows, material picker and upgrade card
+ALL DONE
