@@ -56,3 +56,11 @@ ALL DONE
 DONE task 1 follow-up: e65a290 generated images served as og.png, icon-192.png, icon-512.png and apple-touch-icon.png with base-pathed links
 DONE task 4 follow-up: 0679057 print layout of the layer rows, material picker and upgrade card
 ALL DONE
+
+## Round 5 (plan/round5-plan.md)
+
+DONE task 1: 6c79203 three.js and chart.js load on demand from their tabs
+DONE task 2: c5e4c2f larger touch targets for tabs, Apply and live wall layers on coarse pointers
+DONE task 3: 109d3b6 tests for wall geometry, house roof maths and export naming, 54 tests total
+DONE task 4: f0abcd5 layers mark in the link preview
+ALL DONE

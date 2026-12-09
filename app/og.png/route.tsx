@@ -26,15 +26,25 @@ export function GET() {
               width: 64,
               height: 64,
               borderRadius: 12,
-              background: "#f8fafc",
-              color: "#0b1020",
+              background: "#2563eb",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 34,
-              fontWeight: 700,
             }}
           >
-            W
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+              {[0.56, 0.68, 0.56].map((width, index) => (
+                <div
+                  key={index}
+                  style={{
+                    width: 64 * width,
+                    height: 64 * 0.13,
+                    borderRadius: 64 * 0.035,
+                    background: "#ffffff",
+                    transform: "skewX(-16deg)",
+                  }}
+                />
+              ))}
+            </div>
           </div>
           <div style={{ fontSize: 30, color: "#94a3b8", letterSpacing: 2 }}>WallU</div>
         </div>

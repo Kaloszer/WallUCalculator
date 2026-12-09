@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { Building2, Link2, Redo2, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,15 +19,32 @@ import { MaterialPalette } from "./MaterialPalette"
 import { UpgradeSuggestions } from "./UpgradeSuggestions"
 import { MobileScoreBar } from "./GradeBadge"
 import { ConditionsCard } from "./ConditionsCard"
-import { ProfileCharts } from "./ProfileCharts"
-import { AnnualCheck } from "./AnnualCheck"
-import { SensitivitySweep } from "./components/SensitivitySweep"
-import { WallVisualization3D } from "./WallVisualization3D"
 import MaterialDatabase from "@/app/components/material-database/MaterialDatabase"
 import { LocationSelector } from "@/app/components/climate/LocationSelector"
 import { ClimateDisplay } from "@/app/components/climate/ClimateDisplay"
 import { ComplianceDashboard } from "@/app/components/compliance/ComplianceDashboard"
 import ComparisonView from "@/app/components/comparison/ComparisonView"
+
+// Heavy chart and 3D bundles load only when their tab or section renders.
+const ProfileCharts = dynamic(() => import("./ProfileCharts").then((m) => m.ProfileCharts), {
+  ssr: false,
+  loading: () => <div className="h-80 animate-pulse rounded-lg bg-muted" />,
+})
+
+const AnnualCheck = dynamic(() => import("./AnnualCheck").then((m) => m.AnnualCheck), {
+  ssr: false,
+  loading: () => <div className="h-80 animate-pulse rounded-lg bg-muted" />,
+})
+
+const SensitivitySweep = dynamic(() => import("./components/SensitivitySweep").then((m) => m.SensitivitySweep), {
+  ssr: false,
+  loading: () => <div className="h-72 animate-pulse rounded-lg bg-muted" />,
+})
+
+const WallVisualization3D = dynamic(() => import("./WallVisualization3D").then((m) => m.WallVisualization3D), {
+  ssr: false,
+  loading: () => <div className="h-[28rem] animate-pulse rounded-lg bg-muted" />,
+})
 
 const TABS = [
   { value: "assembly", label: "Assembly" },
