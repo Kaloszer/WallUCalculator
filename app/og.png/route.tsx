@@ -1,11 +1,9 @@
 import { ImageResponse } from "next/og";
 
 export const dynamic = "force-static";
-export const alt = "Wall U-Value Calculator";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
 
-export default function OpengraphImage() {
+/** 1200x630 link preview, served as /og.png so the file keeps an image extension. */
+export function GET() {
   return new ImageResponse(
     (
       <div
@@ -48,6 +46,6 @@ export default function OpengraphImage() {
         </div>
       </div>
     ),
-    { ...size }
+    { width: 1200, height: 630 }
   );
 }

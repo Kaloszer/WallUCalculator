@@ -1,14 +1,14 @@
 import { ImageResponse } from "next/og";
 
 export const dynamic = "force-static";
-export const size = { width: 180, height: 180 };
-export const contentType = "image/png";
 
+const SIZE = 192;
 const PRIMARY = "#2563eb";
 const FOREGROUND = "#ffffff";
+const BARS = [0.56, 0.68, 0.56];
 
-/** Apple touch icon: the same layers mark, full bleed so iOS can mask it. */
-export default function AppleIcon() {
+/** Layers mark matching the header logo, served as /icon-192.png. */
+export function GET() {
   return new ImageResponse(
     (
       <div
@@ -21,14 +21,14 @@ export default function AppleIcon() {
           background: PRIMARY,
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
-          {[0.56, 0.68, 0.56].map((width, index) => (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: SIZE * 0.08 }}>
+          {BARS.map((width, index) => (
             <div
               key={index}
               style={{
-                width: size.width * width,
-                height: 23,
-                borderRadius: 7,
+                width: SIZE * width,
+                height: SIZE * 0.13,
+                borderRadius: SIZE * 0.035,
                 background: FOREGROUND,
                 transform: "skewX(-16deg)",
               }}
@@ -37,6 +37,6 @@ export default function AppleIcon() {
         </div>
       </div>
     ),
-    { ...size }
+    { width: SIZE, height: SIZE }
   );
 }
