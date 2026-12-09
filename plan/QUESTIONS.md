@@ -58,3 +58,5 @@ DONE task 4 follow-up: 0679057 print layout of the layer rows, material picker a
 ALL DONE
 
 ## Round 5 (plan/round5-plan.md)
+
+DONE task 1: 6c79203 three.js and chart.js load on demand from their tabs
