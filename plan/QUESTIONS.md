@@ -61,3 +61,4 @@ ALL DONE
 
 DONE task 1: 6c79203 three.js and chart.js load on demand from their tabs
 DONE task 2: c5e4c2f larger touch targets for tabs, Apply and live wall layers on coarse pointers
+DONE task 3: 109d3b6 tests for wall geometry, house roof maths and export naming, 54 tests total
