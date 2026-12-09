@@ -1,12 +1,17 @@
 "use client";
 
 import { useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ComparisonTable } from './ComparisonTable';
-import { ComparisonCharts } from './ComparisonCharts';
 import { AssemblySelector } from './AssemblySelector';
+
+const ComparisonCharts = dynamic(() => import('./ComparisonCharts').then((m) => m.ComparisonCharts), {
+  ssr: false,
+  loading: () => <div className="h-[400px] animate-pulse rounded-lg bg-muted" />,
+});
 import {
   compareAssemblies,
   validateAssemblies,
