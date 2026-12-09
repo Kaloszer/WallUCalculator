@@ -44,3 +44,5 @@ DONE task 3: e54e8c7 sentence case for labels in the comparison, materials, clim
 DONE task 4: c4b3e39 accessible names for the 3D canvases and an orbit hint under the wall and house views
 DONE task 4 follow-up: 4033291 format labels, mobile grid and typed filename for exports
 ALL DONE
+
+## Round 4 (plan/round4-plan.md)
