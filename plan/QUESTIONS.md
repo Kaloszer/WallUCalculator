@@ -60,3 +60,4 @@ ALL DONE
 ## Round 5 (plan/round5-plan.md)
 
 DONE task 1: 6c79203 three.js and chart.js load on demand from their tabs
+DONE task 2: c5e4c2f larger touch targets for tabs, Apply and live wall layers on coarse pointers
