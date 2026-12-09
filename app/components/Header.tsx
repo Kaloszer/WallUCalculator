@@ -29,7 +29,7 @@ export default function Header() {
           <span className="hidden sm:inline">WallU</span>
         </Link>
 
-        <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm [scrollbar-width:none] sm:gap-1" aria-label="Main">
+        <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm [scrollbar-width:none] sm:gap-1 print:hidden" aria-label="Main">
           {NAV.map((item) => (
             <Link
               key={item.href}
@@ -45,7 +45,7 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1 print:hidden">
           <ThemeToggle />
           <Button variant="ghost" size="icon" className="size-8 sm:size-9" asChild>
             <a
