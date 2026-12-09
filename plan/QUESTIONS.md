@@ -53,3 +53,6 @@ DONE task 2: a89c983 web app manifest and generated icons
 DONE task 3: e225407 styled not found page
 DONE task 4: 3dc285e print styles for a clean wall summary
 ALL DONE
+DONE task 1 follow-up: e65a290 generated images served as og.png, icon-192.png, icon-512.png and apple-touch-icon.png with base-pathed links
+DONE task 4 follow-up: 0679057 print layout of the layer rows, material picker and upgrade card
+ALL DONE
