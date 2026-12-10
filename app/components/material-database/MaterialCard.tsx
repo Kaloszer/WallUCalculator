@@ -4,6 +4,8 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterials';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
+import { formatMoney, layerCost } from '@/lib/calculations/cost';
 
 interface MaterialCardProps {
   material: ExtendedMaterial;
@@ -14,8 +16,13 @@ interface MaterialCardProps {
 }
 
 export default function MaterialCard({ material, selected, onSelect, onEdit, onDelete }: MaterialCardProps) {
+  const { region } = useWallCalculator();
   const typeInfo = materialTypes.find(t => t.value === material.type);
   const TypeIcon = typeInfo?.icon;
+  const regionalCost = region
+    ? layerCost({ material: material.name, thickness: material.thickness ?? 0 }, region)
+    : null;
+  const range = material.costPerSqM;
 
   const getConductivityColor = (conductivity: number): string => {
     if (conductivity < 0.03) return 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300';
@@ -87,16 +94,24 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
                   : material.vaporResistance}
               </span>
             </div>
-            {material.costPerSqM && (
-              <div>
+            {(regionalCost || range) && (
+              <div className="min-w-0 break-words">
                 <span className="text-muted-foreground block">Cost:</span>
-                <span className="font-medium">
-                  ${material.costPerSqM.min}
-                  {material.costPerSqM.max && material.costPerSqM.max !== material.costPerSqM.min
-                    ? ` - $${material.costPerSqM.max}`
-                    : ''}
-                  /m²
-                </span>
+                {regionalCost && region ? (
+                  <span className="font-medium">
+                    {regionalCost.estimate ? '~' : ''}
+                    {formatMoney(regionalCost.price, region)}/m² at {material.thickness} mm
+                    {regionalCost.standIn && (
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">(typical product)</span>
+                    )}
+                  </span>
+                ) : range ? (
+                  <span className="font-medium">
+                    ${range.min}
+                    {range.max && range.max !== range.min ? ` - $${range.max}` : ''}
+                    /m² (USD)
+                  </span>
+                ) : null}
               </div>
             )}
             {material.thickness && (
