@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Edges, OrbitControls } from '@react-three/drei'
 import type { WallComponent, StudWallConfig } from "@/lib/types/domain"
 import type { HygrothermalProfile } from "@/lib/calculations/hygrothermal";
 import * as THREE from "three";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getComponentColor } from "./utils/visualizationHelpers";
 import { drawnThickness, insulationSegments, layoutWall, studPositions } from "./utils/wallGeometry";
 
@@ -140,7 +142,7 @@ interface OrbitControlsLike {
  * Frame the wall by its bounding sphere, which looks the same from every orbit
  * angle, so the fit holds while the wall is rotated.
  */
-function FrameWall({ radius }: { radius: number }) {
+function FrameWall({ radius, resetKey }: { radius: number; resetKey: number }) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const controls = useThree((state) => state.controls);
@@ -162,7 +164,7 @@ function FrameWall({ radius }: { radius: number }) {
       orbit.target.set(0, 0, 0);
       orbit.update();
     }
-  }, [distance, camera, controls]);
+  }, [distance, camera, controls, resetKey]);
 
   return (
     <OrbitControls
@@ -223,6 +225,7 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
   const visible = components.filter((c) => c.thickness > 0 && c.material);
   const insideRef = useRef<HTMLSpanElement>(null);
   const outsideRef = useRef<HTMLSpanElement>(null);
+  const [resetKey, setResetKey] = useState(0);
 
   if (visible.length === 0) {
     return (
@@ -249,13 +252,13 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
 
   return (
     <div className="space-y-2">
-      <div role="img" aria-label={label} className="relative h-[28rem] overflow-hidden rounded-lg border bg-muted/30">
+      <div role="img" aria-label={label} className="relative h-80 overflow-hidden rounded-lg border bg-muted/30 sm:h-[28rem]">
         <Canvas camera={{ position: [1.4, 0.9, 1.8], fov: 45 }} dpr={[1, 2]}>
           <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
           <ambientLight intensity={0.35} />
           <directionalLight position={[3, 4, 2]} intensity={1.6} />
           <directionalLight position={[-3, 2, -2]} intensity={0.8} />
-          <FrameWall radius={radius} />
+          <FrameWall radius={radius} resetKey={resetKey} />
           {layers.map((layer) => (
             <Layer key={layer.component.id} layer={layer} studWallConfig={studWallConfig} />
           ))}
@@ -290,7 +293,13 @@ export function WallVisualization3D({ components, studWallConfig, profile }: Wal
           OUTSIDE
         </span>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">Drag to orbit, scroll or pinch to zoom</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">Drag to orbit, scroll or pinch to zoom</p>
+        <Button type="button" variant="outline" size="xs" onClick={() => setResetKey((k) => k + 1)}>
+          <RotateCcw aria-hidden="true" />
+          Reset view
+        </Button>
+      </div>
     </div>
   )
 }
