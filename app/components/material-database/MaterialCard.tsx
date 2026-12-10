@@ -5,7 +5,8 @@ import { ExtendedMaterial, materialTypes } from '@/lib/constants/defaultMaterial
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
-import { formatMoney, layerCost } from '@/lib/calculations/cost';
+import { formatMoney } from '@/lib/calculations/cost';
+import { MATERIALS, priceFor, type Material as RegionalMaterial, type Region } from '@/lib/data/regionalMaterials';
 
 interface MaterialCardProps {
   material: ExtendedMaterial;
@@ -15,13 +16,61 @@ interface MaterialCardProps {
   onDelete: () => void;
 }
 
+/**
+ * Default material name to regional products that stand in for it, best first.
+ * Ids come from MATERIALS in lib/data/regionalMaterials.ts (and the STAND_INS
+ * pairs in lib/calculations/cost.ts). Air spaces and unmatched materials keep
+ * the USD range.
+ */
+const REGIONAL_PRODUCTS: Record<string, string[]> = {
+  'Wood Stud (2x4)': ['softwood-stud'],
+  'Wood Stud (2x6)': ['softwood-stud'],
+  'Mineral Wool Batt': ['mineral-wool-batt-us-r15', 'mineral-wool-roll-037', 'mineral-wool-board-036'],
+  'Fiberglass Batt': ['glass-wool-batt-r13-us', 'glass-wool-roll-038'],
+  'Cellulose (Blow-in)': ['cellulose-blown'],
+  'Spray Foam (Closed Cell)': ['spray-foam-closed'],
+  'Spray Foam (Open Cell)': ['spray-foam-open'],
+  'Gypsum Board (12mm)': ['gypsum-board'],
+  'Gypsum Board (16mm)': ['gypsum-board'],
+  'OSB Sheathing': ['osb-3'],
+  'Plywood Sheathing': ['plywood'],
+  'Rigid Foam (XPS)': ['xps-034', 'xps-us-r5'],
+  'Rigid Foam (EPS)': ['eps-040', 'eps-board-us'],
+  'Rigid Foam (Polyiso)': ['pir-board-pl', 'pir-board-us'],
+  'House Wrap': ['breather-membrane'],
+  'Vapor Barrier (6mil)': ['pe-vapour-barrier'],
+  'Vinyl Siding': ['vinyl-siding'],
+  'Fiber Cement Siding': ['fibre-cement-siding'],
+  'Brick Veneer': ['brick-veneer'],
+  'Stucco': ['cement-render'],
+  'Wood Siding': ['wood-cladding'],
+  'Concrete Block': ['concrete-block-cmu'],
+};
+
+interface RegionalPrice {
+  product: RegionalMaterial;
+  thickness: number;
+  price: number;
+}
+
+/** First candidate product with a price for the region, at the card thickness or its first typical size. */
+function findRegionalPrice(name: string, region: Region, thicknessMm?: number): RegionalPrice | null {
+  for (const id of REGIONAL_PRODUCTS[name] ?? []) {
+    const product = MATERIALS.find((m) => m.id === id);
+    if (!product) continue;
+    const thickness = thicknessMm && thicknessMm > 0 ? thicknessMm : product.typicalThicknessesMm[0];
+    if (!(thickness > 0)) continue;
+    const priced = priceFor(product, region, thickness);
+    if (priced) return { product, thickness, price: priced.price };
+  }
+  return null;
+}
+
 export default function MaterialCard({ material, selected, onSelect, onEdit, onDelete }: MaterialCardProps) {
   const { region } = useWallCalculator();
   const typeInfo = materialTypes.find(t => t.value === material.type);
   const TypeIcon = typeInfo?.icon;
-  const regionalCost = region
-    ? layerCost({ material: material.name, thickness: material.thickness ?? 0 }, region)
-    : null;
+  const regional = region ? findRegionalPrice(material.name, region, material.thickness) : null;
   const range = material.costPerSqM;
 
   const getConductivityColor = (conductivity: number): string => {
@@ -94,17 +143,18 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
                   : material.vaporResistance}
               </span>
             </div>
-            {(regionalCost || range) && (
-              <div className="min-w-0 break-words">
+            {(regional || range) && (
+              <div className="col-span-2 min-w-0 break-words">
                 <span className="text-muted-foreground block">Cost:</span>
-                {regionalCost && region ? (
-                  <span className="font-medium">
-                    {regionalCost.estimate ? '~' : ''}
-                    {formatMoney(regionalCost.price, region)}/m² at {material.thickness} mm
-                    {regionalCost.standIn && (
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">(typical product)</span>
-                    )}
-                  </span>
+                {regional && region ? (
+                  <>
+                    <span className="font-medium">
+                      ~{formatMoney(regional.price, region)}/m² at {regional.thickness} mm
+                    </span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      Typical product: {regional.product.name}
+                    </span>
+                  </>
                 ) : range ? (
                   <span className="font-medium">
                     ${range.min}
