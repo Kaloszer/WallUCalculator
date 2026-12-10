@@ -45,6 +45,7 @@ export function ConditionsCard() {
               />
               <Slider
                 aria-label={f.label}
+                getValueText={(v) => `${v} ${f.unit}`}
                 min={f.min}
                 max={f.max}
                 step={f.step}

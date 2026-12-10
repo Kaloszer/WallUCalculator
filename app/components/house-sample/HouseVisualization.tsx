@@ -154,11 +154,12 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
   return (
     <div className="w-full">
       <div className="mb-4 max-w-md space-y-2">
-        <label htmlFor="roofPitch" className="block text-sm font-medium">
-          Roof pitch: {roofAngle}°
-        </label>
+        <div className="block text-sm font-medium">
+          <span id="roofPitchLabel">Roof pitch</span>: {roofAngle}°
+        </div>
         <Slider
-          id="roofPitch"
+          aria-labelledby="roofPitchLabel"
+          getValueText={(v) => `${v}°`}
           min={15}
           max={50}
           step={1}
