@@ -19,7 +19,7 @@ import {
   WallAssembly,
   ComparisonResult
 } from '@/lib/calculations/comparison';
-import { getAllAssemblies, saveAssembly } from '@/lib/storage/assemblyStorage';
+import { assemblyNameExists, getAllAssemblies, saveAssembly } from '@/lib/storage/assemblyStorage';
 import { calculateThermalPerformance } from '@/lib/calculations/cost';
 import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
 import { Save, CheckCircle, XCircle } from 'lucide-react';
@@ -95,7 +95,11 @@ export default function ComparisonView() {
   const saveCurrent = () => {
     if (!results.hasLayers) return;
     const performance = calculateThermalPerformance(components, results.totalR, region ?? 'US');
-    saveAssembly(`U = ${results.uValue.toFixed(3)} wall`, components, results.studWallConfig, performance);
+    const base = `U = ${results.uValue.toFixed(3)} wall`;
+    // Saving the same wall twice should be distinguishable in the list
+    let name = base;
+    for (let n = 2; assemblyNameExists(name); n++) name = `${base} (${n})`;
+    saveAssembly(name, components, results.studWallConfig, performance);
   };
 
   const handleAssemblyDeleted = (assemblyId: string) => {
