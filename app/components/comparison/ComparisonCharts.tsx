@@ -201,7 +201,7 @@ export function ComparisonCharts({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Performance Radar Chart */}
       <div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -218,7 +218,7 @@ export function ComparisonCharts({
             ))}
           </div>
         </div>
-        <div className="h-[400px]">
+        <div className="@container relative h-[400px] w-full min-w-0">
           <Radar data={radarData} options={radarOptions} />
         </div>
       </div>
@@ -226,7 +226,7 @@ export function ComparisonCharts({
       {/* Cost Breakdown Bar Chart */}
       <div>
         <h3 className="text-lg font-semibold mb-4">Cost breakdown by material</h3>
-        <div className="h-[300px]">
+        <div className="@container relative h-[300px] w-full min-w-0">
           <Bar data={barData} options={barOptions} />
         </div>
       </div>
