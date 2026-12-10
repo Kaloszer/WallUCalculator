@@ -22,6 +22,7 @@ import {
 import { assemblyNameExists, getAllAssemblies, saveAssembly } from '@/lib/storage/assemblyStorage';
 import { calculateThermalPerformance } from '@/lib/calculations/cost';
 import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
+import type { ThermalPerformance } from '@/lib/types/domain';
 import { Save, CheckCircle, XCircle } from 'lucide-react';
 
 export default function ComparisonView() {
@@ -39,13 +40,13 @@ export default function ComparisonView() {
 
     try {
       const allAssemblies = getAllAssemblies();
-      const loadedAssemblies: WallAssembly[] = selectedAssemblyIds
+      const loaded = selectedAssemblyIds
         .map(id => {
           const saved = allAssemblies.find(a => a.id === id);
           if (!saved) return null;
 
           // Map SavedWallAssembly to WallAssembly format
-          return {
+          const assembly: WallAssembly = {
             id: saved.id,
             name: saved.name,
             components: saved.components.map(comp => ({
@@ -58,18 +59,37 @@ export default function ComparisonView() {
             })),
             studWallType: saved.studWallConfig?.type ?? 'none',
             description: saved.description
-          } as WallAssembly;
+          };
+          return { assembly, performance: saved.performance };
         })
-        .filter((a): a is WallAssembly => a !== null);
+        .filter((entry): entry is { assembly: WallAssembly; performance: ThermalPerformance } => entry !== null);
+
+      const loadedAssemblies = loaded.map((entry) => entry.assembly);
 
       if (loadedAssemblies.length < 2) {
         throw new Error('Could not load enough valid assemblies for comparison');
       }
 
       validateAssemblies(loadedAssemblies);
+
+      // The saved performance already includes stud and I-joist bridging, so it
+      // wins over the metrics recomputed from the layers when it is available.
+      const base = compareAssemblies(loadedAssemblies);
+      const metrics = base.assemblies.map((metric, index) => {
+        const saved = loaded[index].performance;
+        if (!saved || !(saved.totalRValue > 0) || !(saved.uValue > 0)) return metric;
+        return {
+          ...metric,
+          rValue: saved.totalRValue,
+          uValue: saved.uValue,
+          cost: saved.totalCost,
+          costEffectiveness: saved.costEffectiveness,
+        };
+      });
+
       return {
         assemblies: loadedAssemblies,
-        comparison: compareAssemblies(loadedAssemblies),
+        comparison: rankMetrics(metrics),
         error: null,
       };
     } catch (err) {
@@ -280,4 +300,40 @@ export default function ComparisonView() {
       )}
     </div>
   );
+}
+
+/**
+ * Same ranking rules and recommendation weights as compareAssemblies in
+ * lib/calculations/comparison.ts, applied to metrics that may have been
+ * corrected from the saved performance.
+ */
+function rankMetrics(metrics: AssemblyMetrics[]): ComparisonResult {
+  const values = (pick: (metric: AssemblyMetrics) => number) => metrics.map(pick);
+  const indexOfMin = (pick: (metric: AssemblyMetrics) => number) => values(pick).indexOf(Math.min(...values(pick)));
+  const indexOfMax = (pick: (metric: AssemblyMetrics) => number) => values(pick).indexOf(Math.max(...values(pick)));
+
+  const bestPerformingIndex = indexOfMin((m) => m.uValue);
+  const mostEfficientIndex = indexOfMax((m) => m.costEffectiveness);
+  const thinnestIndex = indexOfMin((m) => m.thickness);
+  const cheapestIndex = indexOfMin((m) => m.cost);
+
+  const maxRValue = Math.max(...values((m) => m.rValue));
+  const maxEfficiency = Math.max(...values((m) => m.costEffectiveness));
+  const maxThickness = Math.max(...values((m) => m.thickness));
+  const scores = metrics.map((m) => {
+    const rValue = maxRValue > 0 ? m.rValue / maxRValue : 0;
+    const efficiency = maxEfficiency > 0 ? m.costEffectiveness / maxEfficiency : 0;
+    const thickness = maxThickness > 0 ? 1 - m.thickness / maxThickness : 0;
+    return rValue * 0.5 + efficiency * 0.3 + thickness * 0.2;
+  });
+  const recommendedIndex = scores.indexOf(Math.max(...scores));
+
+  return {
+    assemblies: metrics,
+    bestPerformingIndex,
+    mostEfficientIndex,
+    thinnestIndex,
+    cheapestIndex,
+    recommendedIndex,
+  };
 }
