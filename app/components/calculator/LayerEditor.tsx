@@ -135,7 +135,7 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
         <GripVertical className="size-4" />
       </button>
 
-      <div className="min-w-0">
+      <div className="order-first col-span-3 min-w-0 md:order-none md:col-span-1">
         <Select
           value={component.material || undefined}
           onValueChange={(value) => {
