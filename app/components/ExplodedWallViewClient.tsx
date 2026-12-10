@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -9,9 +8,12 @@ import { WallComponent, ExampleWall, exampleWalls, StudWallConfig } from './calc
 import { getComponentColor } from './calculator/utils/visualizationHelpers';
 import { insulationSegments, layoutWall, studPositions } from './calculator/utils/wallGeometry';
 
-export type ExplodedWallViewProps = Record<string, never>;
-
 type Ref<T> = { current: T };
+
+export interface ExplodedWallViewProps {
+  /** True while the wall should press together, set by the call to action. */
+  compressRef: Ref<boolean>;
+}
 
 /** Panel size in metres, thickness runs along y. */
 const PANEL = 1;
@@ -224,9 +226,8 @@ function AnimatedWallMesh({
   );
 }
 
-export default function ExplodedWallViewClient() {
+export default function ExplodedWallViewClient({ compressRef }: ExplodedWallViewProps) {
   const mouseRef = useRef({ x: 0, y: 0 });
-  const compressRef = useRef(false);
   const [selectedWall] = useState<ExampleWall>(() => {
     const randomIndex = Math.floor(Math.random() * exampleWalls.length);
     return exampleWalls[randomIndex];
@@ -273,56 +274,35 @@ export default function ExplodedWallViewClient() {
     return { specs, radius: Math.sqrt(half * half * 2 + halfExtent * halfExtent) };
   }, [components]);
 
-  // Purely decorative: never blocks navigation, skipped for reduced motion
-  const setCompress = (value: boolean) => {
-    if (value && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    compressRef.current = value;
-  };
-
   return (
-    <div className="mt-6 w-full max-w-5xl">
-      <div
-        role="img"
-        aria-label={`Exploded 3D view of a ${specs.length} layer wall${studWallConfig ? ' with studs' : ''}`}
-        className="h-[46vh] min-h-72 w-full sm:h-[52vh]"
-      >
-        <Canvas camera={{ position: [3, 2, 3], fov: 45 }}>
-          <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[4, 6, 3]} intensity={1.8} />
-          <directionalLight position={[-4, 3, -3]} intensity={0.8} />
+    <div
+      role="img"
+      aria-label={`Exploded 3D view of a ${specs.length} layer wall${studWallConfig ? ' with studs' : ''}`}
+      className="size-full"
+    >
+      <Canvas camera={{ position: [3, 2, 3], fov: 45 }}>
+        <hemisphereLight args={["#ffffff", "#9aa5b1", 0.8]} />
+        <ambientLight intensity={0.4} />
+        <directionalLight position={[4, 6, 3]} intensity={1.8} />
+        <directionalLight position={[-4, 3, -3]} intensity={0.8} />
 
-          <FrameView radius={radius} />
-          <AnimatedWallMesh
-            specs={specs}
-            studWallConfig={studWallConfig}
-            mouseRef={mouseRef}
-            compressRef={compressRef}
-          />
-          <ContactShadows
-            position={[0, -radius - 0.02, 0]}
-            opacity={0.45}
-            scale={3}
-            blur={2.5}
-            far={radius * 2 + 1}
-            resolution={512}
-          />
-          <OrbitControls enabled={false} />
-        </Canvas>
-      </div>
-      <div className="mt-6 flex justify-center">
-        <Link
-          href="/calculator"
-          onPointerEnter={() => setCompress(true)}
-          onPointerLeave={() => setCompress(false)}
-          onPointerDown={() => setCompress(true)}
-          onFocus={() => setCompress(true)}
-          onBlur={() => setCompress(false)}
-          className="whitespace-nowrap rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg transition-all duration-200 hover:shadow-xl hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Go to Calculator
-        </Link>
-      </div>
+        <FrameView radius={radius} />
+        <AnimatedWallMesh
+          specs={specs}
+          studWallConfig={studWallConfig}
+          mouseRef={mouseRef}
+          compressRef={compressRef}
+        />
+        <ContactShadows
+          position={[0, -radius - 0.02, 0]}
+          opacity={0.45}
+          scale={3}
+          blur={2.5}
+          far={radius * 2 + 1}
+          resolution={512}
+        />
+        <OrbitControls enabled={false} />
+      </Canvas>
     </div>
   );
 }
