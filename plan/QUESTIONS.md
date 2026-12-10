@@ -64,3 +64,5 @@ DONE task 2: c5e4c2f larger touch targets for tabs, Apply and live wall layers o
 DONE task 3: 109d3b6 tests for wall geometry, house roof maths and export naming, 54 tests total
 DONE task 4: f0abcd5 layers mark in the link preview
 ALL DONE
+
+## Round 6
