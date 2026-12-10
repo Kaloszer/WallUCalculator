@@ -28,22 +28,27 @@ import ComparisonView from "@/app/components/comparison/ComparisonView"
 // Heavy chart and 3D bundles load only when their tab or section renders.
 const ProfileCharts = dynamic(() => import("./ProfileCharts").then((m) => m.ProfileCharts), {
   ssr: false,
-  loading: () => <div className="h-80 animate-pulse rounded-lg bg-muted" />,
+  loading: () => (
+    <div className="grid gap-6 xl:grid-cols-2">
+      <div className="h-[398px] animate-pulse rounded-lg bg-muted sm:h-[406px] xl:h-[448px]" />
+      <div className="h-[420px] animate-pulse rounded-lg bg-muted sm:h-[448px]" />
+    </div>
+  ),
 })
 
 const AnnualCheck = dynamic(() => import("./AnnualCheck").then((m) => m.AnnualCheck), {
   ssr: false,
-  loading: () => <div className="h-80 animate-pulse rounded-lg bg-muted" />,
+  loading: () => <div className="h-[450px] animate-pulse rounded-lg bg-muted sm:h-[426px]" />,
 })
 
 const SensitivitySweep = dynamic(() => import("./components/SensitivitySweep").then((m) => m.SensitivitySweep), {
   ssr: false,
-  loading: () => <div className="h-72 animate-pulse rounded-lg bg-muted" />,
+  loading: () => <div className="h-[300px] animate-pulse rounded-lg bg-muted sm:h-[288px]" />,
 })
 
 const WallVisualization3D = dynamic(() => import("./WallVisualization3D").then((m) => m.WallVisualization3D), {
   ssr: false,
-  loading: () => <div className="h-[28rem] animate-pulse rounded-lg bg-muted" />,
+  loading: () => <div className="h-[360px] animate-pulse rounded-lg bg-muted sm:h-[480px]" />,
 })
 
 const TABS = [
