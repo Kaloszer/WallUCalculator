@@ -78,12 +78,15 @@ export default function ComparisonView() {
       const metrics = base.assemblies.map((metric, index) => {
         const saved = loaded[index].performance;
         if (!saved || !(saved.totalRValue > 0) || !(saved.uValue > 0)) return metric;
+        // Stored cost effectiveness is R per 100 currency units, so derive the
+        // comparison metric (R / cost) from the corrected values instead.
+        const cost = saved.totalCost;
         return {
           ...metric,
           rValue: saved.totalRValue,
           uValue: saved.uValue,
-          cost: saved.totalCost,
-          costEffectiveness: saved.costEffectiveness,
+          cost,
+          costEffectiveness: cost > 0 ? saved.totalRValue / cost : 0,
         };
       });
 
