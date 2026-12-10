@@ -7,7 +7,7 @@
 
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useId } from 'react';
+import { useState, useCallback, useRef, useEffect, useId, type KeyboardEvent } from 'react';
 import { MapPin, Search, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -36,18 +36,31 @@ export function LocationSelector({
   placeholder = 'Enter address or city...'
 }: LocationSelectorProps) {
   const inputId = useId();
+  const listId = `${inputId}-results`;
+  const optionId = (index: number) => `${inputId}-option-${index}`;
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const abortRef = useRef<AbortController | null>(null);
   const cacheRef = useRef<Map<string, GeocodeResult[]>>(new Map());
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const isOpen = !loading && results.length > 0;
 
   // Cancel any in-flight search on unmount
   useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
+
+  // Keep the highlighted option scrolled into view
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    const option = listRef.current?.children[activeIndex] as HTMLElement | undefined;
+    option?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex]);
 
   /**
    * Search only on explicit submit (Enter / Search button): Nominatim's usage
@@ -60,6 +73,7 @@ export function LocationSelector({
     abortRef.current?.abort();
     setError(null);
     setSearched(true);
+    setActiveIndex(-1);
 
     const cacheKey = searchQuery.toLowerCase();
     const cached = cacheRef.current.get(cacheKey);
@@ -116,6 +130,43 @@ export function LocationSelector({
     onLocationSelect(null);
   }, [onLocationSelect]);
 
+  /**
+   * Arrow keys move through the results, Enter picks the highlighted one and
+   * Escape closes the list. Enter with nothing highlighted submits the search.
+   */
+  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
+    if (!isOpen) return;
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setActiveIndex((i) => (i + 1) % results.length);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setActiveIndex((i) => (i <= 0 ? results.length - 1 : i - 1));
+        break;
+      case 'Enter':
+        if (activeIndex >= 0 && activeIndex < results.length) {
+          e.preventDefault();
+          handleSelectLocation(results[activeIndex]);
+        }
+        break;
+      case 'Escape':
+        e.preventDefault();
+        setResults([]);
+        setSearched(false);
+        setActiveIndex(-1);
+        break;
+    }
+  }, [isOpen, results, activeIndex, handleSelectLocation]);
+
+  let statusMessage = '';
+  if (!loading && !error && searched) {
+    statusMessage = results.length === 0
+      ? 'No places found'
+      : `${results.length} ${results.length === 1 ? 'place' : 'places'} found`;
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -142,12 +193,19 @@ export function LocationSelector({
               <Input
                 id={inputId}
                 type="text"
+                role="combobox"
                 aria-label="Search address or city"
+                aria-autocomplete="list"
+                aria-expanded={isOpen}
+                aria-controls={listId}
+                aria-activedescendant={isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined}
+                onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setSearched(false);
+                  setActiveIndex(-1);
                 }}
                 className="pl-10 pr-10"
               />
@@ -185,14 +243,29 @@ export function LocationSelector({
           )}
 
           {/* Search results */}
-          {!loading && results.length > 0 && (
-            <div className="border rounded-md max-h-60 overflow-y-auto">
+          {/* Polite announcement of the result count */}
+          <div role="status" aria-live="polite" className="sr-only">
+            {statusMessage}
+          </div>
+
+          {isOpen && (
+            <div
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-label="Search results"
+              className="border rounded-md max-h-60 overflow-y-auto"
+            >
               {results.map((result, index) => (
                 <button
                   type="button"
                   key={index}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  tabIndex={-1}
                   onClick={() => handleSelectLocation(result)}
-                  className="w-full text-left px-4 py-3 hover:bg-accent border-b last:border-b-0 transition-colors"
+                  className="w-full text-left px-4 py-3 hover:bg-accent border-b last:border-b-0 transition-colors aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:shadow-[inset_3px_0_0_var(--color-ring)]"
                 >
                   <div className="font-medium text-sm">{result.displayName}</div>
                   {result.city && (
