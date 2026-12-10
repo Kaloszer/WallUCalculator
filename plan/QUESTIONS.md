@@ -70,4 +70,5 @@ ALL DONE
 DONE task 1: 07aff6a calculator tab mirrored in the URL hash
 DONE task 2: db5d1b9 lucide type icons, sentence case, vapour spelling and no quick sort row in Materials
 DONE task 3: 6a2b723 clearer Compliance summary: standards met wording, U-value vs limit, single standard name
+DONE task 3 follow-up: 2a20415 compliance detail card names the selected standard, chips expose aria-pressed
 ALL DONE
