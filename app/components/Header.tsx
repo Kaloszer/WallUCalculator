@@ -36,7 +36,7 @@ export default function Header() {
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
               className={cn(
-                "rounded-md px-1.5 py-1.5 font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:px-2.5",
+                "rounded-md px-1.5 py-1.5 font-medium pointer-coarse:py-2.5 whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:px-2.5",
                 isActive(item.href) && "bg-accent text-foreground"
               )}
             >
@@ -47,7 +47,7 @@ export default function Header() {
 
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1 print:hidden">
           <ThemeToggle />
-          <Button variant="ghost" size="icon" className="size-8 sm:size-9" asChild>
+          <Button variant="ghost" size="icon" className="size-8 sm:size-9 pointer-coarse:size-10" asChild>
             <a
               href="https://github.com/Kaloszer/WallUCalculator"
               target="_blank"
