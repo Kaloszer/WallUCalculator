@@ -37,9 +37,16 @@ export function ExportDialog({
   const [format, setFormat] = useState<ExportFormat>('json');
   const [filename, setFilename] = useState('wall-assembly-export');
   const [isExporting, setIsExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setError(null);
+    onOpenChange(next);
+  };
 
   const handleExport = async () => {
     setIsExporting(true);
+    setError(null);
     try {
       const data: ExportData = createExportData(
         components,
@@ -53,9 +60,10 @@ export function ExportDialog({
         filename
       });
 
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Export failed:', error);
+      handleOpenChange(false);
+    } catch (err) {
+      console.error('Export failed:', err);
+      setError('Export failed. Try again or pick another format.');
     } finally {
       setIsExporting(false);
     }
@@ -89,8 +97,8 @@ export function ExportDialog({
   ];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Export wall assembly</DialogTitle>
           <DialogDescription>
@@ -98,7 +106,7 @@ export function ExportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <div className="space-y-6 py-2">
           {/* Format Selection */}
           <div className="space-y-4">
             <Label>Export format</Label>
@@ -115,7 +123,7 @@ export function ExportDialog({
                       />
                       <label
                         htmlFor={fmt.value}
-                        className="flex items-start gap-3 p-4 border rounded-lg cursor-pointer hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5"
+                        className="flex items-start gap-3 p-3 sm:p-4 border rounded-lg cursor-pointer hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5"
                       >
                         <Icon className="h-6 w-6 text-muted-foreground peer-data-[state=checked]:text-primary" />
                         <div className="flex-1">
@@ -157,8 +165,14 @@ export function ExportDialog({
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleExport} disabled={isExporting}>
