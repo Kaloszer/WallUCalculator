@@ -132,9 +132,13 @@ export function SensitivitySweep({ components, studWallConfig }: SensitivitySwee
 
   return (
     <div className="space-y-3">
-      <div className="h-64 w-full">
-        <Line data={chart.data} options={chart.options} />
-      </div>
+      <figure
+        className="h-56 w-full sm:h-64"
+        role="img"
+        aria-label={`U-value against ${sweep.layerName} thickness from ${MIN_MM} to ${MAX_MM} mm: ${sweep.uValues[0].toFixed(3)} W/m²K at ${MIN_MM} mm, ${sweep.uValues[sweep.uValues.length - 1].toFixed(3)} W/m²K at ${MAX_MM} mm. This wall has ${sweep.currentThickness} mm, giving ${sweep.currentU.toFixed(3)} W/m²K.`}
+      >
+        <Line data={chart.data} options={chart.options} aria-hidden="true" />
+      </figure>
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
         <span>
           Current: <span className="font-medium text-foreground">{sweep.currentThickness} mm</span>
