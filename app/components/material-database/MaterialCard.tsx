@@ -15,6 +15,7 @@ interface MaterialCardProps {
 
 export default function MaterialCard({ material, selected, onSelect, onEdit, onDelete }: MaterialCardProps) {
   const typeInfo = materialTypes.find(t => t.value === material.type);
+  const TypeIcon = typeInfo?.icon;
 
   const getConductivityColor = (conductivity: number): string => {
     if (conductivity < 0.03) return 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300';
@@ -48,9 +49,11 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-xl" title={typeInfo?.label} aria-hidden="true">
-                  {typeInfo?.icon}
-                </span>
+                {TypeIcon && (
+                  <span title={typeInfo?.label} aria-hidden="true">
+                    <TypeIcon className="size-4 shrink-0 text-muted-foreground" />
+                  </span>
+                )}
                 <h3 className="font-semibold">{material.name}</h3>
               </div>
               {material.description && (
@@ -77,7 +80,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
               </span>
             </div>
             <div>
-              <span className="text-muted-foreground block">Vapor resistance:</span>
+              <span className="text-muted-foreground block">Vapour resistance:</span>
               <span className="font-medium">
                 {material.vaporResistance >= 1000
                   ? `${(material.vaporResistance / 1000).toFixed(1)}k`
