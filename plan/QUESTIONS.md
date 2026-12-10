@@ -66,3 +66,5 @@ DONE task 4: f0abcd5 layers mark in the link preview
 ALL DONE
 
 ## Round 6
+
+DONE task 1: 07aff6a calculator tab mirrored in the URL hash
