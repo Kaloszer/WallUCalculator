@@ -73,3 +73,5 @@ DONE task 3: 6a2b723 clearer Compliance summary: standards met wording, U-value 
 DONE task 3 follow-up: 2a20415 compliance detail card names the selected standard, chips expose aria-pressed
 DONE task 2 follow-up: f9c8765 sort by uses the shared Select in the Materials tab
 ALL DONE
+
+## Round 7
