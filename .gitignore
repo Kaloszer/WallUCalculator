@@ -46,5 +46,6 @@ tsconfig.tsbuildinfo
 
 # local agent/test artifacts
 .omc/
+AGENTS.md
 playwright-report/
 test-results/
