@@ -19,11 +19,14 @@ import {
   WallAssembly,
   ComparisonResult
 } from '@/lib/calculations/comparison';
-import { getAllAssemblies } from '@/lib/storage/assemblyStorage';
-import { CheckCircle, XCircle } from 'lucide-react';
+import { getAllAssemblies, saveAssembly } from '@/lib/storage/assemblyStorage';
+import { calculateThermalPerformance } from '@/lib/calculations/cost';
+import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
+import { Save, CheckCircle, XCircle } from 'lucide-react';
 
 export default function ComparisonView() {
   const [selectedAssemblyIds, setSelectedAssemblyIds] = useState<string[]>([]);
+  const { components, results, region } = useWallCalculator();
 
   // Derive the comparison synchronously from the selection
   const { assemblies, comparison, error } = useMemo<{
@@ -89,6 +92,16 @@ export default function ComparisonView() {
     setSelectedAssemblyIds([]);
   };
 
+  const saveCurrent = () => {
+    if (!results.hasLayers) return;
+    const performance = calculateThermalPerformance(components, results.totalR, region ?? 'US');
+    saveAssembly(`U = ${results.uValue.toFixed(3)} wall`, components, results.studWallConfig, performance);
+  };
+
+  const handleAssemblyDeleted = (assemblyId: string) => {
+    setSelectedAssemblyIds((prev) => prev.filter((id) => id !== assemblyId));
+  };
+
   const getRecommendedAssembly = (): AssemblyMetrics | null => {
     if (!comparison || comparison.recommendedIndex === -1) return null;
     return comparison.assemblies[comparison.recommendedIndex];
@@ -105,7 +118,11 @@ export default function ComparisonView() {
                 Select 2-4 assemblies to compare side-by-side
               </CardDescription>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={saveCurrent} disabled={!results.hasLayers}>
+                <Save className="h-4 w-4" />
+                Save current assembly
+              </Button>
               <Badge variant={selectedAssemblyIds.length >= 2 ? 'default' : 'secondary'}>
                 {selectedAssemblyIds.length}/4 selected
               </Badge>
@@ -125,6 +142,7 @@ export default function ComparisonView() {
           <AssemblySelector
             selectedIds={selectedAssemblyIds}
             onAssemblySelect={handleAssemblySelect}
+            onAssemblyDeleted={handleAssemblyDeleted}
           />
         </CardContent>
       </Card>
