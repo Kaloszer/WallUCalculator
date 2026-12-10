@@ -35,22 +35,30 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
   });
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setError(null);
+    onOpenChange(next);
+  };
 
   const handleGenerate = async () => {
     setIsGenerating(true);
+    setError(null);
     try {
       await downloadPDFReport(reportData, config, config.projectName || 'wall-assembly-report');
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Failed to generate report:', error);
+      handleOpenChange(false);
+    } catch (err) {
+      console.error('Failed to generate report:', err);
+      setError('Could not generate the report. Try again.');
     } finally {
       setIsGenerating(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Generate PDF report</DialogTitle>
           <DialogDescription>
@@ -62,7 +70,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
           {/* Basic Information */}
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Basic information</h3>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="projectName">Project name</Label>
                 <Input
@@ -117,7 +125,7 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
             <Label htmlFor="dateFormat">Date format</Label>
             <select
               id="dateFormat"
-              className="w-full px-3 py-2 border rounded-md"
+              className="w-full px-3 py-2 border rounded-md bg-background text-foreground"
               value={config.dateFormat}
               onChange={(e) => setConfig({ ...config, dateFormat: e.target.value as ReportConfig['dateFormat'] })}
             >
@@ -194,8 +202,14 @@ export function ReportGenerator({ open, onOpenChange, reportData }: ReportGenera
           </div>
         </div>
 
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleGenerate} disabled={isGenerating}>
