@@ -19,8 +19,8 @@ function HouseSkeleton() {
         </div>
         <div className="h-9 w-36 animate-pulse rounded-md bg-muted" />
       </div>
-      <div className="mb-4 h-10 max-w-md animate-pulse rounded-md bg-muted" />
-      <div className="h-[60vh] min-h-96 w-full animate-pulse rounded-xl bg-muted" />
+      <div className="mb-4 h-14 max-w-md animate-pulse rounded-md bg-muted sm:h-10" />
+      <div className="h-80 w-full animate-pulse rounded-xl bg-muted sm:h-[60vh] sm:min-h-96" />
     </div>
   );
 }

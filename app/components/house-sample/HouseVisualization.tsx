@@ -123,7 +123,7 @@ function LayerLegend({ layers }: { layers: WallLayer[] }) {
         {layers.map((layer) => (
           <li key={layer.component.id} className="flex items-center gap-2">
             <span
-              className="size-2.5 shrink-0 rounded-sm"
+              className="size-2.5 shrink-0 rounded-sm ring-1 ring-foreground/25"
               style={{ backgroundColor: getComponentColor(layer.component.material) }}
             />
             <span className="truncate">{layer.component.material}</span>
@@ -163,6 +163,7 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
           max={50}
           step={1}
           value={[roofAngle]}
+          className="py-3 [&_[data-slot=slider-thumb]]:size-6 sm:py-0 sm:[&_[data-slot=slider-thumb]]:size-4"
           onValueChange={(next) => setRoofAngle(next[0] ?? roofAngle)}
         />
       </div>
@@ -170,7 +171,7 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
       <div
         role="img"
         aria-label={`House with a ${roofAngle}° roof and a stepped cutaway showing ${layers.length} wall layers`}
-        className="relative h-[60vh] min-h-96 overflow-hidden rounded-xl border bg-card"
+        className="relative h-80 overflow-hidden rounded-xl border bg-card sm:h-[60vh] sm:min-h-96"
       >
         <Canvas shadows={{ type: THREE.PCFShadowMap }} camera={{ position: [12, 8, 12], fov: 50 }}>
           <color attach="background" args={[background]} />
@@ -232,7 +233,10 @@ export function HouseVisualization({ wallAssembly }: HouseVisualizationProps) {
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-muted-foreground">Drag to orbit, scroll or pinch to zoom</p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        <span className="sm:hidden">Drag to orbit, pinch to zoom</span>
+        <span className="hidden sm:inline">Drag to orbit, scroll or pinch to zoom</span>
+      </p>
 
       <div className="mt-3 rounded-md border bg-background/85 px-3 py-2 text-xs text-foreground shadow-sm sm:hidden">
         <LayerLegend layers={layers} />
