@@ -78,7 +78,7 @@ export function ComparisonTable({
       ) : (
         <span className="text-destructive">-</span>
       )}
-      {calculatePercentageDiff(value, baseline).toFixed(1)}%
+      {Math.abs(calculatePercentageDiff(value, baseline)).toFixed(1)}%
     </>
   );
 
