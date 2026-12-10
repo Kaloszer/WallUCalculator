@@ -68,3 +68,4 @@ ALL DONE
 ## Round 6
 
 DONE task 1: 07aff6a calculator tab mirrored in the URL hash
+DONE task 2: db5d1b9 lucide type icons, sentence case, vapour spelling and no quick sort row in Materials
