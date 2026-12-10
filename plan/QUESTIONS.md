@@ -75,3 +75,5 @@ DONE task 2 follow-up: f9c8765 sort by uses the shared Select in the Materials t
 ALL DONE
 
 ## Round 7
+
+DONE task 1: 901ca0c Compare tab: save from the header, row figures with favourite and delete, single selection count
