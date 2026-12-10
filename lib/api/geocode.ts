@@ -66,12 +66,32 @@ export async function geocodeAddress(query: string, limit: number = 5): Promise<
 
   const data: NominatimResult[] = await response.json();
 
-  return data.map((item) => ({
-    displayName: item.display_name,
-    lat: parseFloat(item.lat),
-    lon: parseFloat(item.lon),
-    city: item.address.city || item.address.town || item.address.village,
-    country: item.address.country,
-    region: item.address.state,
-  }));
+  // Same place can come back twice under different spellings, so drop results
+  // within about a kilometre of an earlier one.
+  const results: GeocodeResult[] = [];
+  for (const item of data) {
+    const result: GeocodeResult = {
+      displayName: item.display_name,
+      lat: parseFloat(item.lat),
+      lon: parseFloat(item.lon),
+      city: item.address.city || item.address.town || item.address.village,
+      country: item.address.country,
+      region: item.address.state,
+    };
+    if (results.some((earlier) => distanceKm(earlier, result) < 1)) continue;
+    results.push(result);
+  }
+  return results;
+}
+
+/** Great-circle distance in kilometres. */
+function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const earthRadius = 6371;
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * earthRadius * Math.asin(Math.sqrt(h));
 }

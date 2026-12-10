@@ -8,13 +8,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Thermometer, Snowflake, Sun, Droplets, Zap, AlertCircle, RefreshCw } from 'lucide-react';
+import { Thermometer, Snowflake, Sun, Droplets, Zap, AlertCircle, CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ClimateDataResult, getClimateData } from '@/lib/api/climate';
 import { getClimateZone, type ClimateZoneType } from '@/lib/constants/climateZones';
 import { getClimateSeverity } from '@/lib/calculations/climate';
+import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
 
 interface ClimateDisplayProps {
   /** Latitude */
@@ -39,6 +40,7 @@ export function ClimateDisplay({
   error = null,
   onClimateData,
 }: ClimateDisplayProps) {
+  const { results } = useWallCalculator();
   const [state, setState] = useState<{
     key: string;
     data: ClimateDataResult | null;
@@ -144,7 +146,7 @@ export function ClimateDisplay({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Thermometer className="h-5 w-5" />
-          Climate Information
+          Climate information
         </CardTitle>
         {locationName && (
           <CardDescription>{locationName}</CardDescription>
@@ -255,13 +257,27 @@ export function ClimateDisplay({
             <AlertDescription>
               Minimum wall R-value for {zone.description}: <strong>{zone.minWallRValue} m²K/W</strong>
               {' '}(Minimum roof R-value: {zone.minRoofRValue} m²K/W)
+              {results.hasLayers && (
+                <div
+                  className={`flex items-center gap-1.5 font-medium ${
+                    results.totalR >= zone.minWallRValue ? 'text-success' : 'text-destructive'
+                  }`}
+                >
+                  {results.totalR >= zone.minWallRValue ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <XCircle className="h-4 w-4 shrink-0" />
+                  )}
+                  This wall: R {results.totalR.toFixed(2)} m²K/W
+                </div>
+              )}
             </AlertDescription>
           </Alert>
 
           {/* Data Source */}
           <div className="text-xs text-muted-foreground text-center">
             Source: {climateData.source === 'api' ? 'Open-Meteo API' : 'Offline database'}
-            {climateData.cachedAt && ` (cached: ${new Date(climateData.cachedAt).toLocaleDateString()})`}
+            {climateData.cachedAt && ` (cached: ${new Date(climateData.cachedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })})`}
           </div>
         </div>
       </CardContent>
