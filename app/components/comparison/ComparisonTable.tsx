@@ -3,6 +3,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { AssemblyMetrics } from '@/lib/calculations/comparison';
 import { TrendingUp } from 'lucide-react';
+import type { Region } from '@/lib/calculations/cost';
+import { formatCost } from './money';
 
 interface ComparisonTableProps {
   assemblies: AssemblyMetrics[];
@@ -11,6 +13,7 @@ interface ComparisonTableProps {
   thinnestIndex: number;
   cheapestIndex: number;
   recommendedIndex: number;
+  region: Region | null;
 }
 
 interface MetricView {
@@ -26,7 +29,8 @@ export function ComparisonTable({
   mostEfficientIndex,
   thinnestIndex,
   cheapestIndex,
-  recommendedIndex
+  recommendedIndex,
+  region
 }: ComparisonTableProps) {
   const getIndicator = (currentIndex: number, bestIndex: number) =>
     currentIndex === bestIndex ? (
@@ -97,7 +101,7 @@ export function ComparisonTable({
     },
     {
       label: 'Cost',
-      value: <>${assembly.cost.toFixed(2)}/m²</>,
+      value: <>{formatCost(assembly.cost, region)}/m²</>,
       indicator: getIndicator(index, cheapestIndex),
       diff: index > 0 && renderLowerIsBetterDiff(assembly.cost, baselineCost)
     },

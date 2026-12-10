@@ -20,7 +20,8 @@ import {
   ComparisonResult
 } from '@/lib/calculations/comparison';
 import { assemblyNameExists, getAllAssemblies, saveAssembly } from '@/lib/storage/assemblyStorage';
-import { calculateThermalPerformance } from '@/lib/calculations/cost';
+import { calculateThermalPerformance, calculateTotalCost } from '@/lib/calculations/cost';
+import { formatCost } from './money';
 import { useWallCalculator } from '@/app/components/calculator/context/WallCalculatorContext';
 import type { ThermalPerformance } from '@/lib/types/domain';
 import { Save, CheckCircle, XCircle } from 'lucide-react';
@@ -80,7 +81,8 @@ export default function ComparisonView() {
         if (!saved || !(saved.totalRValue > 0) || !(saved.uValue > 0)) return metric;
         // Stored cost effectiveness is R per 100 currency units, so derive the
         // comparison metric (R / cost) from the corrected values instead.
-        const cost = saved.totalCost;
+        // Saved assemblies don't record a region, so reprice them in the current one.
+        const cost = region ? calculateTotalCost(loaded[index].assembly.components, region) : saved.totalCost;
         return {
           ...metric,
           rValue: saved.totalRValue,
@@ -101,7 +103,7 @@ export default function ComparisonView() {
         error: err instanceof Error ? err.message : 'Failed to load assemblies',
       };
     }
-  }, [selectedAssemblyIds]);
+  }, [selectedAssemblyIds, region]);
 
   const handleAssemblySelect = (assemblyId: string) => {
     setSelectedAssemblyIds(prev => {
@@ -222,6 +224,7 @@ export default function ComparisonView() {
                   thinnestIndex={comparison.thinnestIndex}
                   cheapestIndex={comparison.cheapestIndex}
                   recommendedIndex={comparison.recommendedIndex}
+                  region={region}
                 />
               </CardContent>
             </Card>
@@ -239,6 +242,7 @@ export default function ComparisonView() {
                   wallAssemblies={assemblies}
                   bestPerformingIndex={comparison.bestPerformingIndex}
                   mostEfficientIndex={comparison.mostEfficientIndex}
+                  region={region}
                 />
               </CardContent>
             </Card>
@@ -279,7 +283,7 @@ export default function ComparisonView() {
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Cost:</span>
                         <span className={index === comparison.cheapestIndex ? 'font-bold text-primary' : ''}>
-                          ${assembly.cost.toFixed(2)}/m²
+                          {formatCost(assembly.cost, region)}/m²
                         </span>
                       </div>
                       <div className="flex justify-between">
