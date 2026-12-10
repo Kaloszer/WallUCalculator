@@ -32,7 +32,7 @@ export function ProfileCharts() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>Temperature</CardTitle>
           <CardDescription>
@@ -43,7 +43,7 @@ export function ProfileCharts() {
           <TemperatureChart profile={profile} components={components} dewPoint={dewPoint} theme={theme} />
         </CardContent>
       </Card>
-      <Card>
+      <Card className="min-w-0">
         <CardHeader className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1.5">
             <CardTitle>Vapour pressure (Glaser)</CardTitle>
@@ -53,11 +53,11 @@ export function ProfileCharts() {
           </div>
           <Tabs value={axis} onValueChange={(v) => setAxis(v as Axis)}>
             <TabsList className="h-8">
-              <TabsTrigger value="sd" className="text-xs" title="Equivalent air layer thickness, the classic Glaser diagram">
-                by sd
+              <TabsTrigger value="sd" className="text-xs" title="Equivalent air layer thickness sd, the classic Glaser diagram">
+                Vapour resistance
               </TabsTrigger>
-              <TabsTrigger value="position" className="text-xs">
-                by position
+              <TabsTrigger value="position" className="text-xs" title="Distance from the inside surface in mm">
+                Thickness
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -197,9 +197,9 @@ function TemperatureChart({
   }, [profile, components, dewPoint, theme]);
 
   return (
-    <div className="h-72">
-      <Line data={data} options={options} />
-    </div>
+    <figure className="relative h-60 min-w-0 sm:h-72" role="img" aria-label={temperatureSummary(profile, components, dewPoint)}>
+      <Line data={data} options={options} aria-hidden="true" />
+    </figure>
   );
 }
 
@@ -260,10 +260,52 @@ function PressureChart({
   }, [profile, components, axis, key, theme]);
 
   return (
-    <div className="h-72">
-      <Line data={data} options={options} />
-    </div>
+    <figure className="relative h-60 min-w-0 sm:h-72" role="img" aria-label={pressureSummary(profile, components)}>
+      <Line data={data} options={options} aria-hidden="true" />
+    </figure>
   );
+}
+
+const fmtTemp = (t: number) => `${t.toFixed(1)}°C`;
+
+/** Plain text alternative for the temperature chart */
+function temperatureSummary(profile: HygrothermalProfile, components: WallComponent[], dewPoint: number): string {
+  const nodes = profile.nodes;
+  if (nodes.length < 2) return 'Temperature profile through the wall.';
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  const parts = [
+    `Temperature through the wall falls from ${fmtTemp(first.temperature)} at the inside surface to ${fmtTemp(last.temperature)} at the outside surface, over ${Math.round(last.x)} mm.`,
+  ];
+  const i = nodes.findIndex((n) => n.temperature < dewPoint);
+  if (i > 0) {
+    const a = nodes[i - 1];
+    const b = nodes[i];
+    const f = a.temperature === b.temperature ? 0 : (a.temperature - dewPoint) / (a.temperature - b.temperature);
+    const x = a.x + f * (b.x - a.x);
+    parts.push(`It drops below the indoor dew point of ${fmtTemp(dewPoint)} about ${Math.round(x)} mm in, within ${layerAt(profile, components, i)}.`);
+  } else if (i === 0) {
+    parts.push(`The whole wall is below the indoor dew point of ${fmtTemp(dewPoint)}.`);
+  } else {
+    parts.push(`It stays above the indoor dew point of ${fmtTemp(dewPoint)} throughout.`);
+  }
+  return parts.join(' ');
+}
+
+/** Plain text alternative for the vapour pressure chart */
+function pressureSummary(profile: HygrothermalProfile, components: WallComponent[]): string {
+  const planes = profile.planes.filter((p) => p.rate > 0);
+  if (planes.length === 0) {
+    return 'Vapour pressure through the wall stays below saturation everywhere, so no condensation is expected.';
+  }
+  const where = planes
+    .map((p) => {
+      const place = profile.nodes[p.nodeIndex]?.isInterface ? 'at the outer face of' : 'within';
+      return `${Math.round(p.x)} mm in, ${place} ${layerAt(profile, components, p.nodeIndex)}`;
+    })
+    .join('; ');
+  const count = planes.length === 1 ? 'one plane' : `${planes.length} planes`;
+  return `Vapour pressure reaches saturation at ${count}, so moisture condenses there: ${where}.`;
 }
 
 function layerAt(profile: HygrothermalProfile, components: WallComponent[], nodeIndex: number): string {

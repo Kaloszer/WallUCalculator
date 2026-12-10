@@ -114,6 +114,11 @@ export function AnnualCheck() {
     return { data, options };
   }, [annual, monthly, theme]);
 
+  const chartSummary =
+    annual.startMonth === null
+      ? 'Monthly moisture in the wall: none in any month.'
+      : `Monthly moisture in the wall: ${annual.wetMonths} of 12 months hold condensate, peaking at ${Math.round(annual.maxAccumulated * 1000)} g/m² in ${MONTHS[annual.peakMonth]}, against a ${LIMIT * 1000} g/m² limit.`;
+
   if (!results.hasLayers) return null;
 
   const Icon = verdict.tone === 'good' || verdict.tone === 'ok' ? CheckCircle2 : AlertTriangle;
@@ -140,9 +145,9 @@ export function AnnualCheck() {
           <Icon className="mt-0.5 size-4 shrink-0" />
           {verdict.text}
         </p>
-        <div className="h-56">
-          <Bar data={data} options={options} />
-        </div>
+        <figure className="h-48 sm:h-56" role="img" aria-label={chartSummary}>
+          <Bar data={data} options={options} aria-hidden="true" />
+        </figure>
         {!fromLocation && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Info className="size-3.5" />
