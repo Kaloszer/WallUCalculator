@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { Building2, Link2, Redo2, Undo2 } from "lucide-react"
@@ -56,6 +56,20 @@ const TABS = [
   { value: "visualization", label: "3D view" },
 ] as const
 
+/** Readable hash for each tab, and the reverse lookup. */
+const TAB_HASH: Record<string, string> = {
+  assembly: "assembly",
+  analysis: "moisture",
+  climate: "climate",
+  compliance: "compliance",
+  comparison: "compare",
+  materials: "materials",
+  visualization: "3d",
+}
+const HASH_TAB: Record<string, string> = Object.fromEntries(
+  Object.entries(TAB_HASH).map(([tab, hash]) => [hash, tab])
+)
+
 export default function Calculator() {
   const [tab, setTab] = useState<string>("assembly")
   const {
@@ -74,8 +88,29 @@ export default function Calculator() {
     canRedo,
   } = useWallCalculator()
 
+  // Read the tab from the hash after mount, and follow pasted links.
+  useEffect(() => {
+    const applyHash = () => {
+      const hash = window.location.hash.replace(/^#/, "").toLowerCase()
+      const next = HASH_TAB[hash]
+      if (next) setTab(next)
+    }
+    applyHash()
+    window.addEventListener("hashchange", applyHash)
+    return () => window.removeEventListener("hashchange", applyHash)
+  }, [])
+
+  // Mirror the tab in the hash without adding history entries or scrolling.
+  const changeTab = (value: string) => {
+    setTab(value)
+    const hash = TAB_HASH[value]
+    if (hash && window.location.hash !== `#${hash}`) {
+      history.replaceState(null, "", `#${hash}`)
+    }
+  }
+
   return (
-    <Tabs value={tab} onValueChange={setTab} className="gap-6">
+    <Tabs value={tab} onValueChange={changeTab} className="gap-6">
       <div className="-mx-4 flex min-w-0 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 print:hidden">
         <TabsList className="w-max shrink-0 justify-start">
           {TABS.map((t) => (
