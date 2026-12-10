@@ -77,3 +77,4 @@ ALL DONE
 ## Round 7
 
 DONE task 1: 901ca0c Compare tab: save from the header, row figures with favourite and delete, single selection count
+DONE task 2: 4a1fe4d regional prices on the material cards with a labelled USD fallback
