@@ -237,6 +237,7 @@ export function ComplianceDashboard({
                   type="button"
                   key={result.standard}
                   onClick={() => setSelectedStandard(result.standard)}
+                  aria-pressed={selectedResult?.standard === result.standard}
                   className={`inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors bg-muted hover:bg-muted/80 ${
                     selectedResult?.standard === result.standard
                       ? 'ring-2 ring-primary ring-offset-2'
@@ -262,7 +263,7 @@ export function ComplianceDashboard({
         <Card className={selectedResult.compliant ? 'border-green-500/40' : 'border-red-500/40'}>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardDescription>Detailed compliance information for the selected standard</CardDescription>
+              <CardTitle>{standardLabels[selectedResult.standard]} details</CardTitle>
               <Badge
                 variant={selectedResult.compliant ? 'default' : 'destructive'}
                 className="text-sm"
