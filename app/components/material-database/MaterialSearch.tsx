@@ -30,9 +30,6 @@ interface MaterialSearchProps {
   onChange: (criteria: MaterialCriteria) => void;
 }
 
-const selectClass =
-  'border-input bg-background h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
 export default function MaterialSearch({ criteria, onChange }: MaterialSearchProps) {
   const id = useId();
   const { query, type, sortBy, order } = criteria;
@@ -85,25 +82,28 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
         <div className="space-y-1">
           <Label htmlFor={`${id}-sort`}>Sort by</Label>
           <div className="flex gap-2">
-            <select
-              id={`${id}-sort`}
+            <Select
               value={`${sortBy}-${order}`}
-              onChange={(e) => {
-                const [newSortBy, newOrder] = e.target.value.split('-') as [
+              onValueChange={(value) => {
+                const [newSortBy, newOrder] = value.split('-') as [
                   MaterialSortBy,
                   MaterialSortOrder,
                 ];
                 onChange({ ...criteria, sortBy: newSortBy, order: newOrder });
               }}
-              className={`${selectClass} flex-1`}
             >
-              <option value="name-asc">Name (A-Z)</option>
-              <option value="name-desc">Name (Z-A)</option>
-              <option value="conductivity-asc">Conductivity (low to high)</option>
-              <option value="conductivity-desc">Conductivity (high to low)</option>
-              <option value="cost-asc">Cost (low to high)</option>
-              <option value="cost-desc">Cost (high to low)</option>
-            </select>
+              <SelectTrigger id={`${id}-sort`} className="h-9 flex-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                <SelectItem value="conductivity-asc">Conductivity (low to high)</SelectItem>
+                <SelectItem value="conductivity-desc">Conductivity (high to low)</SelectItem>
+                <SelectItem value="cost-asc">Cost (low to high)</SelectItem>
+                <SelectItem value="cost-desc">Cost (high to low)</SelectItem>
+              </SelectContent>
+            </Select>
             <Button
               type="button"
               variant="outline"
