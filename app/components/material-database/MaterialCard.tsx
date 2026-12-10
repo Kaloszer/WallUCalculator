@@ -89,46 +89,46 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
 
   return (
     <div
-      className={`border-2 rounded-lg p-4 transition-all ${
+      className={`border-2 rounded-lg p-3 md:p-4 transition-all ${
         selected ? 'border-primary bg-primary/5' : 'border-border hover:border-muted-foreground/40'
       }`}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2 md:gap-3">
         <Checkbox
           checked={selected}
           onCheckedChange={onSelect}
           aria-label={`Select ${material.name}`}
-          className="mt-1"
+          className="mt-0.5 md:mt-1"
         />
 
-        <div className="flex-1 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1">
+        <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-2 gap-y-2 md:block md:space-y-3">
+          <div className="col-span-2 flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 {TypeIcon && (
                   <span title={typeInfo?.label} aria-hidden="true">
                     <TypeIcon className="size-4 shrink-0 text-muted-foreground" />
                   </span>
                 )}
-                <h3 className="font-semibold">{material.name}</h3>
+                <h3 className="text-sm font-semibold md:text-base">{material.name}</h3>
               </div>
               {material.description && (
-                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{material.description}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground md:mt-1 md:text-sm">{material.description}</p>
               )}
             </div>
             <div
-              className="w-8 h-8 rounded-full border-2 border-border"
+              className="size-6 shrink-0 rounded-full border-2 border-border md:size-8"
               style={{ backgroundColor: material.color }}
               title={`Color: ${material.color}`}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <span className="text-muted-foreground block">Conductivity:</span>
+          <div className="col-span-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs md:grid-cols-2 md:gap-2 md:text-sm">
+            <div className="max-md:whitespace-nowrap">
+              <span className="text-muted-foreground block text-[11px] md:text-sm">Conductivity:</span>
               <span className="font-medium">{material.conductivity.toFixed(3)} W/mK</span>
               <span
-                className={`inline-block ml-2 px-2 py-0.5 rounded text-xs ${getConductivityColor(
+                className={`inline-block ml-1.5 px-1.5 rounded text-[11px] md:ml-2 md:px-2 md:py-0.5 md:text-xs ${getConductivityColor(
                   material.conductivity
                 )}`}
               >
@@ -136,7 +136,7 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
               </span>
             </div>
             <div>
-              <span className="text-muted-foreground block">Vapour resistance:</span>
+              <span className="text-muted-foreground block text-[11px] md:text-sm">Vapour resistance:</span>
               <span className="font-medium">
                 {material.vaporResistance >= 1000
                   ? `${(material.vaporResistance / 1000).toFixed(1)}k`
@@ -145,13 +145,13 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
             </div>
             {(regional || range) && (
               <div className="col-span-2 min-w-0 break-words">
-                <span className="text-muted-foreground block">Cost:</span>
+                <span className="text-muted-foreground mr-1 md:mr-0 md:block">Cost:</span>
                 {regional && region ? (
                   <>
                     <span className="font-medium">
                       ~{formatMoney(regional.price, region)}/m² at {regional.thickness} mm
                     </span>
-                    <span className="block text-[10px] text-muted-foreground">
+                    <span className="block text-[10px] text-muted-foreground max-md:leading-tight">
                       Typical product: {regional.product.name}
                     </span>
                   </>
@@ -165,38 +165,44 @@ export default function MaterialCard({ material, selected, onSelect, onEdit, onD
               </div>
             )}
             {material.thickness && (
-              <div>
-                <span className="text-muted-foreground block">Thickness:</span>
+              <div className="col-span-2 md:col-span-1">
+                <span className="text-muted-foreground mr-1 md:mr-0 md:block">Thickness:</span>
                 <span className="font-medium">{material.thickness} mm</span>
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1 md:gap-2">
             {material.isInsulation && (
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300">
+              <span className="inline-flex items-center px-1.5 py-0.5 md:px-2 md:py-1 rounded-full text-[11px] md:text-xs font-medium bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300">
                 Insulation
               </span>
             )}
             {material.density && (
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-muted text-foreground">
+              <span className="inline-flex items-center px-1.5 py-0.5 md:px-2 md:py-1 rounded-full text-[11px] md:text-xs font-medium bg-muted text-foreground">
                 {material.density} kg/m³
               </span>
             )}
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-border">
-            <Button size="sm" className="flex-1" onClick={onEdit} aria-label={`Edit ${material.name}`}>
-              <Pencil className="h-4 w-4" />
+          <div className="flex gap-1.5 md:gap-2 md:pt-2 md:border-t md:border-border">
+            <Button
+              size="sm"
+              className="h-7 text-xs md:h-8 md:flex-1 md:text-sm max-md:pointer-coarse:h-10"
+              onClick={onEdit}
+              aria-label={`Edit ${material.name}`}
+            >
+              <Pencil className="h-4 w-4 max-md:hidden" />
               Edit
             </Button>
             <Button
               size="sm"
               variant="destructive"
+              className="h-7 text-xs md:h-8 md:text-sm max-md:pointer-coarse:h-10"
               onClick={onDelete}
               aria-label={`Delete ${material.name}`}
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4 max-md:hidden" />
               Delete
             </Button>
           </div>

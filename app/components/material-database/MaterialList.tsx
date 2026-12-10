@@ -121,12 +121,12 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
         const TypeIcon = typeInfo?.icon;
         return (
           <div key={type} className="bg-card rounded-lg shadow-xs border border-border overflow-hidden">
-            <div className="px-6 py-3 bg-muted border-b border-border flex items-center gap-2">
+            <div className="px-4 py-2 md:px-6 md:py-3 bg-muted border-b border-border flex items-center gap-2">
               {TypeIcon && <TypeIcon className="size-5 text-muted-foreground" aria-hidden="true" />}
               <h3 className="text-lg font-semibold">{typeInfo?.label || type}</h3>
               <span className="text-sm text-muted-foreground">({typeMaterials.length})</span>
             </div>
-            <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="p-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 md:p-4 md:gap-4">
               {typeMaterials.map((material) => (
                 <MaterialCard
                   key={material.id}
