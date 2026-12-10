@@ -207,7 +207,7 @@ export function ComplianceDashboard({
               <CardTitle>Compliance overview</CardTitle>
             </div>
             <Badge variant={overallScore <= 100 ? 'default' : overallScore <= 120 ? 'secondary' : 'destructive'}>
-              {passedCount}/{totalCount} passed
+              {passedCount} of {totalCount} {totalCount === 1 ? 'standard' : 'standards'} met
             </Badge>
           </div>
           <CardDescription>
@@ -216,9 +216,12 @@ export function ComplianceDashboard({
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Avg. % of requirement</span>
-              <span className="text-2xl font-bold">{overallScore.toFixed(1)}%</span>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium">U-value vs limit</p>
+                <p className="text-xs text-muted-foreground">Average across standards, lower is better</p>
+              </div>
+              <span className="text-2xl font-bold tabular-nums">{Math.round(overallScore)}%</span>
             </div>
             <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
               <div
@@ -234,14 +237,14 @@ export function ComplianceDashboard({
                   type="button"
                   key={result.standard}
                   onClick={() => setSelectedStandard(result.standard)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors bg-muted hover:bg-muted/80 ${
+                  className={`inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors bg-muted hover:bg-muted/80 ${
                     selectedResult?.standard === result.standard
                       ? 'ring-2 ring-primary ring-offset-2'
                       : ''
                   }`}
                 >
-                  <span className={`w-2 h-2 rounded-full ${standardColors[result.standard]}`} />
-                  <span>{standardLabels[result.standard]}</span>
+                  <span className={`w-2 h-2 shrink-0 rounded-full ${standardColors[result.standard]}`} />
+                  <span className="min-w-0 text-left">{standardLabels[result.standard]}</span>
                   {result.compliant ? (
                     <CheckCircle className="h-3 w-3 text-green-500" />
                   ) : (
@@ -259,12 +262,7 @@ export function ComplianceDashboard({
         <Card className={selectedResult.compliant ? 'border-green-500/40' : 'border-red-500/40'}>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <CardTitle>{standardLabels[selectedResult.standard]}</CardTitle>
-                <CardDescription>
-                  Detailed compliance information
-                </CardDescription>
-              </div>
+              <CardDescription>Detailed compliance information for the selected standard</CardDescription>
               <Badge
                 variant={selectedResult.compliant ? 'default' : 'destructive'}
                 className="text-sm"
@@ -344,7 +342,7 @@ export function ComplianceDashboard({
                       ) : (
                         <XCircle className="h-4 w-4 text-red-500" />
                       )}
-                      <span className="text-sm">{check.description}</span>
+                      <span className="text-sm break-words">{check.description}</span>
                     </div>
                     <span className="text-xs text-muted-foreground">
                       {check.actual.toFixed(3)} / {check.expected.toFixed(3)} {check.unit}
