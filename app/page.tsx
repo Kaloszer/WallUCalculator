@@ -36,19 +36,20 @@ export default function StartPage() {
         Free, runs in your browser, nothing to install
       </p>
       <h1 className="text-balance text-center text-4xl font-bold tracking-tight sm:text-6xl">
-        Wall <span className="text-primary">U-value</span> calculator
+        Wall <span className="whitespace-nowrap text-primary">U-value</span> calculator
       </h1>
       <p className="mt-4 max-w-2xl text-balance text-center text-base text-muted-foreground sm:text-lg">
         Build a wall layer by layer, see its U-value straight away and check whether moisture will condense inside it.
       </p>
       <ExplodedWallView />
+      <h2 className="sr-only">What it does</h2>
       <ul className="mt-8 grid w-full max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {features.map(({ icon: Icon, title, text }) => (
           <li key={title} className="rounded-xl border bg-card p-5 text-card-foreground shadow-xs">
             <span className="mb-3 flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Icon className="size-5" aria-hidden="true" />
             </span>
-            <h2 className="mb-1 text-sm font-semibold">{title}</h2>
+            <h3 className="mb-1 text-sm font-semibold">{title}</h3>
             <p className="text-sm text-muted-foreground">{text}</p>
           </li>
         ))}
