@@ -139,14 +139,19 @@ export function MobileScoreBar({ uValue, hasLayers, condensing }: { uValue: numb
   const { current } = gradeFor(uValue);
   return (
     <div className="fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-xl border bg-popover/95 px-3 py-2 shadow-lg backdrop-blur lg:hidden">
-      <span key={current.grade} className={cn('pop-in flex size-9 items-center justify-center rounded-lg text-lg font-bold', GRADE_STYLE[current.grade])}>
+      <span
+        key={current.grade}
+        className={cn('pop-in flex size-9 items-center justify-center rounded-lg text-lg font-bold', GRADE_STYLE[current.grade])}
+        aria-label={`Grade ${current.grade}`}
+      >
         {current.grade}
       </span>
       <span className="text-sm">
+        <span className="text-xs text-muted-foreground">U </span>
         <span className="font-semibold tabular-nums">{shown.toFixed(3)}</span> <span className="text-xs text-muted-foreground">W/m²K</span>
       </span>
       <span className={cn('ml-auto text-xs font-medium', condensing ? 'text-destructive' : 'text-success')}>
-        {condensing ? 'Condensation' : 'Dry'}
+        {condensing ? 'Condensation risk' : 'No condensation'}
       </span>
     </div>
   );

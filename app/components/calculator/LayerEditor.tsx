@@ -209,6 +209,12 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
         </Button>
       </div>
 
+      <div className="col-span-3 -mb-1 grid grid-cols-3 gap-2 px-0.5 text-[11px] text-muted-foreground md:hidden" aria-hidden="true">
+        <span>Thickness</span>
+        <span>λ (W/mK)</span>
+        <span>μ (vapour)</span>
+      </div>
+
       <div className="col-span-3 grid grid-cols-3 gap-2 md:col-span-4 md:grid-cols-[6.5rem_6rem_6rem_4.5rem]">
         <NumberField
           label={`Thickness of ${name}`}
@@ -242,6 +248,14 @@ function LayerRow({ component, index, library, layerR, showStuds }: LayerRowProp
           {blank ? '–' : layerR.toFixed(2)}
         </div>
       </div>
+
+      {blank && (
+        <p className="col-span-3 px-0.5 text-xs text-warning md:order-last md:col-span-6 md:col-start-2">
+          {!component.material
+            ? 'Not counted yet. Choose a material for this layer.'
+            : 'Not counted yet. Set a thickness above 0 mm.'}
+        </p>
+      )}
     </li>
   );
 }
