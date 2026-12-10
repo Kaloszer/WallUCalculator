@@ -3,6 +3,8 @@
 import { useMemo } from 'react';
 import { AssemblyMetrics, WallAssembly } from '@/lib/calculations/comparison';
 import { calculateCostBreakdown } from '@/lib/calculations/comparison';
+import { layerCost, type Region } from '@/lib/calculations/cost';
+import { currencyLabel, formatCost } from './money';
 import {
   Chart as ChartJS,
   RadialLinearScale,
@@ -38,12 +40,14 @@ interface ComparisonChartsProps {
   wallAssemblies: WallAssembly[];
   bestPerformingIndex: number;
   mostEfficientIndex: number;
+  region: Region | null;
 }
 
 export function ComparisonCharts({
   assemblies,
   wallAssemblies,
   bestPerformingIndex,
+  region,
 }: ComparisonChartsProps) {
   const theme = useChartTheme();
   const colors = useMemo(() => [
@@ -81,8 +85,19 @@ export function ComparisonCharts({
 
   // Prepare bar chart data for cost breakdown
   const costBreakdown = useMemo(() => {
-    return calculateCostBreakdown(wallAssemblies);
-  }, [wallAssemblies]);
+    if (!region) return calculateCostBreakdown(wallAssemblies);
+    return wallAssemblies.map((assembly) => {
+      const byMaterial = new Map<string, number>();
+      for (const component of assembly.components) {
+        const price = layerCost(component, region)?.price ?? 0;
+        byMaterial.set(component.material, (byMaterial.get(component.material) ?? 0) + price);
+      }
+      return {
+        assemblyId: assembly.id,
+        materialCosts: Array.from(byMaterial, ([material, cost]) => ({ material, cost })),
+      };
+    });
+  }, [wallAssemblies, region]);
 
   const barData = useMemo(() => {
     const allMaterials = new Set<string>();
@@ -164,7 +179,7 @@ export function ComparisonCharts({
         grid: { color: theme.grid },
         title: {
           display: true,
-          text: 'Cost ($/m²)',
+          text: `Cost (${currencyLabel(region)}/m²)`,
           color: theme.muted,
           font: { size: 12, weight: 'bold' as const }
         },
@@ -193,7 +208,7 @@ export function ComparisonCharts({
             const total = (context.chart as unknown as { _metasets: { total: number }[] })
               ._metasets[context.datasetIndex].total;
             const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
-            return `${label}: $${value.toFixed(2)} (${percentage}%)`;
+            return `${label}: ${formatCost(value, region)} (${percentage}%)`;
           }
         }
       }
