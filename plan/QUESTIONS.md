@@ -64,3 +64,12 @@ DONE task 2: c5e4c2f larger touch targets for tabs, Apply and live wall layers o
 DONE task 3: 109d3b6 tests for wall geometry, house roof maths and export naming, 54 tests total
 DONE task 4: f0abcd5 layers mark in the link preview
 ALL DONE
+
+## Round 6
+
+DONE task 1: 07aff6a calculator tab mirrored in the URL hash
+DONE task 2: db5d1b9 lucide type icons, sentence case, vapour spelling and no quick sort row in Materials
+DONE task 3: 6a2b723 clearer Compliance summary: standards met wording, U-value vs limit, single standard name
+DONE task 3 follow-up: 2a20415 compliance detail card names the selected standard, chips expose aria-pressed
+DONE task 2 follow-up: f9c8765 sort by uses the shared Select in the Materials tab
+ALL DONE

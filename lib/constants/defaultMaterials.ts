@@ -1,4 +1,5 @@
 import { Material } from '@/lib/types/domain';
+import { Building2, Home, Paintbrush, Shield, Snowflake, Wind } from 'lucide-react';
 
 export interface ExtendedMaterial extends Material {
   id: string;
@@ -358,12 +359,12 @@ export const defaultMaterials: ExtendedMaterial[] = [
 ];
 
 export const materialTypes = [
-  { value: 'structural', label: 'Structural', icon: '🏗️', color: '#8B4513' },
-  { value: 'insulation', label: 'Insulation', icon: '🧊', color: '#40E0D0' },
-  { value: 'interior', label: 'Interior Finish', icon: '🎨', color: '#FFFFFF' },
-  { value: 'exterior', label: 'Exterior', icon: '🏠', color: '#B8860B' },
-  { value: 'barrier', label: 'Barrier', icon: '🛡️', color: '#708090' },
-  { value: 'air', label: 'Air Space', icon: '💨', color: '#E6E6FA' },
+  { value: 'structural', label: 'Structural', icon: Building2, color: '#8B4513' },
+  { value: 'insulation', label: 'Insulation', icon: Snowflake, color: '#40E0D0' },
+  { value: 'interior', label: 'Interior finish', icon: Paintbrush, color: '#FFFFFF' },
+  { value: 'exterior', label: 'Exterior', icon: Home, color: '#B8860B' },
+  { value: 'barrier', label: 'Barrier', icon: Shield, color: '#708090' },
+  { value: 'air', label: 'Air space', icon: Wind, color: '#E6E6FA' },
 ] as const;
 
 export type MaterialType = typeof materialTypes[number]['value'];

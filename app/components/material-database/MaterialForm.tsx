@@ -51,7 +51,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
     }
 
     if (formData.vaporResistance === undefined || formData.vaporResistance < 1 || formData.vaporResistance > 100000) {
-      newErrors.vaporResistance = 'Vapor resistance must be between 1 and 100000';
+      newErrors.vaporResistance = 'Vapour resistance must be between 1 and 100000';
     }
 
     if (formData.costPerSqM) {
@@ -165,7 +165,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
               >
                 {materialTypes.map((type) => (
                   <option key={type.value} value={type.value}>
-                    {type.icon} {type.label}
+                    {type.label}
                   </option>
                 ))}
               </select>
@@ -241,7 +241,7 @@ export default function MaterialForm({ material, onSave, onCancel }: MaterialFor
 
             <div>
               <Label htmlFor={`${uid}-vapor`} className="mb-1">
-                Vapor resistance (μ) *
+                Vapour resistance (μ) *
               </Label>
               <div className="flex gap-2">
                 <input

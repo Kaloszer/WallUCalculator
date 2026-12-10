@@ -6,6 +6,7 @@ import { materialTypes } from '@/lib/constants/defaultMaterials';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export type MaterialSortBy = 'name' | 'conductivity' | 'cost';
 export type MaterialSortOrder = 'asc' | 'desc';
@@ -29,20 +30,9 @@ interface MaterialSearchProps {
   onChange: (criteria: MaterialCriteria) => void;
 }
 
-const selectClass =
-  'border-input bg-background h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
 export default function MaterialSearch({ criteria, onChange }: MaterialSearchProps) {
   const id = useId();
   const { query, type, sortBy, order } = criteria;
-
-  const handleQuickSort = (newSortBy: MaterialSortBy) => {
-    if (newSortBy === sortBy) {
-      onChange({ ...criteria, order: order === 'asc' ? 'desc' : 'asc' });
-    } else {
-      onChange({ ...criteria, sortBy: newSortBy, order: 'asc' });
-    }
-  };
 
   return (
     <div className="bg-card p-6 rounded-lg shadow-xs border">
@@ -67,43 +57,53 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
 
         <div className="space-y-1">
           <Label htmlFor={`${id}-type`}>Material type</Label>
-          <select
-            id={`${id}-type`}
-            value={type}
-            onChange={(e) => onChange({ ...criteria, type: e.target.value })}
-            className={selectClass}
+          <Select
+            value={type || 'all'}
+            onValueChange={(value) => onChange({ ...criteria, type: value === 'all' ? '' : value })}
           >
-            <option value="">All types</option>
-            {materialTypes.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.icon} {t.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id={`${id}-type`} className="h-9 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {materialTypes.map((t) => {
+                const Icon = t.icon;
+                return (
+                  <SelectItem key={t.value} value={t.value}>
+                    <Icon className="size-4 text-muted-foreground" />
+                    {t.label}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-1">
           <Label htmlFor={`${id}-sort`}>Sort by</Label>
           <div className="flex gap-2">
-            <select
-              id={`${id}-sort`}
+            <Select
               value={`${sortBy}-${order}`}
-              onChange={(e) => {
-                const [newSortBy, newOrder] = e.target.value.split('-') as [
+              onValueChange={(value) => {
+                const [newSortBy, newOrder] = value.split('-') as [
                   MaterialSortBy,
                   MaterialSortOrder,
                 ];
                 onChange({ ...criteria, sortBy: newSortBy, order: newOrder });
               }}
-              className={`${selectClass} flex-1`}
             >
-              <option value="name-asc">Name (A-Z)</option>
-              <option value="name-desc">Name (Z-A)</option>
-              <option value="conductivity-asc">Conductivity (low to high)</option>
-              <option value="conductivity-desc">Conductivity (high to low)</option>
-              <option value="cost-asc">Cost (low to high)</option>
-              <option value="cost-desc">Cost (high to low)</option>
-            </select>
+              <SelectTrigger id={`${id}-sort`} className="h-9 flex-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                <SelectItem value="conductivity-asc">Conductivity (low to high)</SelectItem>
+                <SelectItem value="conductivity-desc">Conductivity (high to low)</SelectItem>
+                <SelectItem value="cost-asc">Cost (low to high)</SelectItem>
+                <SelectItem value="cost-desc">Cost (high to low)</SelectItem>
+              </SelectContent>
+            </Select>
             <Button
               type="button"
               variant="outline"
@@ -116,25 +116,6 @@ export default function MaterialSearch({ criteria, onChange }: MaterialSearchPro
             </Button>
           </div>
         </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span className="font-medium">Quick sort:</span>
-        {(['name', 'conductivity', 'cost'] as const).map((key) => (
-          <Button
-            key={key}
-            type="button"
-            variant="link"
-            size="sm"
-            onClick={() => handleQuickSort(key)}
-            className={`h-auto p-0 capitalize ${sortBy === key ? 'font-semibold' : 'text-muted-foreground'}`}
-          >
-            {key}
-          </Button>
-        ))}
-        <span className="text-muted-foreground">
-          ({order === 'asc' ? 'ascending' : 'descending'})
-        </span>
       </div>
     </div>
   );

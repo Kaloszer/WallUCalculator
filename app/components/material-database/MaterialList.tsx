@@ -118,10 +118,11 @@ export default function MaterialList({ materials, onEdit, onDelete, onExport }: 
 
       {Object.entries(groupedMaterials).map(([type, typeMaterials]) => {
         const typeInfo = materialTypes.find(t => t.value === type);
+        const TypeIcon = typeInfo?.icon;
         return (
           <div key={type} className="bg-card rounded-lg shadow-xs border border-border overflow-hidden">
             <div className="px-6 py-3 bg-muted border-b border-border flex items-center gap-2">
-              <span className="text-2xl" aria-hidden="true">{typeInfo?.icon}</span>
+              {TypeIcon && <TypeIcon className="size-5 text-muted-foreground" aria-hidden="true" />}
               <h3 className="text-lg font-semibold">{typeInfo?.label || type}</h3>
               <span className="text-sm text-muted-foreground">({typeMaterials.length})</span>
             </div>
