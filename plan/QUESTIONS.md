@@ -73,3 +73,16 @@ DONE task 3: 6a2b723 clearer Compliance summary: standards met wording, U-value 
 DONE task 3 follow-up: 2a20415 compliance detail card names the selected standard, chips expose aria-pressed
 DONE task 2 follow-up: f9c8765 sort by uses the shared Select in the Materials tab
 ALL DONE
+
+## Round 7
+
+DONE task 1: 901ca0c Compare tab: save from the header, row figures with favourite and delete, single selection count
+DONE task 2: 4a1fe4d regional prices on the material cards with a labelled USD fallback
+DONE task 3: a199517 Climate tab: sentence case, medium date, this wall vs the minimum R-value, duplicate places dropped
+ALL DONE
+DONE task 2 follow-up: a35b7f9 material cards map to regional product ids, priced with priceFor
+DONE task 3 follow-up: cd7f90c geocoding drops same-named results within 25 km
+DONE task 1 follow-up: 9e987f1 saved assembly names get a (2), (3) suffix when taken
+DONE task 1 follow-up: 77766b8 Compare metrics use the saved thermal performance
+DONE task 1 follow-up: 86634c4 cost effectiveness derived from the corrected R and cost
+ALL DONE

@@ -66,12 +66,48 @@ export async function geocodeAddress(query: string, limit: number = 5): Promise<
 
   const data: NominatimResult[] = await response.json();
 
-  return data.map((item) => ({
-    displayName: item.display_name,
-    lat: parseFloat(item.lat),
-    lon: parseFloat(item.lon),
-    city: item.address.city || item.address.town || item.address.village,
-    country: item.address.country,
-    region: item.address.state,
-  }));
+  // Same place can come back twice under different spellings, so drop results
+  // within about a kilometre of an earlier one, or with the same name and
+  // within 25 km (Krakow and Kraków are two boundaries 4.6 km apart).
+  const results: GeocodeResult[] = [];
+  for (const item of data) {
+    const result: GeocodeResult = {
+      displayName: item.display_name,
+      lat: parseFloat(item.lat),
+      lon: parseFloat(item.lon),
+      city: item.address.city || item.address.town || item.address.village,
+      country: item.address.country,
+      region: item.address.state,
+    };
+    const duplicate = results.some((earlier) => {
+      const distance = distanceKm(earlier, result);
+      if (distance < 1) return true;
+      return distance < 25 && placeName(earlier.displayName) === placeName(result.displayName);
+    });
+    if (duplicate) continue;
+    results.push(result);
+  }
+  return results;
+}
+
+/** First part of a display name, lowercased with diacritics removed. */
+function placeName(displayName: string): string {
+  return displayName
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Great-circle distance in kilometres. */
+function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const earthRadius = 6371;
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * earthRadius * Math.asin(Math.sqrt(h));
 }
